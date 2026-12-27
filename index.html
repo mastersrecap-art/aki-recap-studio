@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aki Recap Studio v1.0.0</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-512.png">
+<meta name="theme-color" content="#0b1020">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0b1020;color:#fff}
+header{padding:20px;text-align:center}header img{width:96px;height:96px;border-radius:22px}
+h1{margin:10px 0 4px;font-size:28px}.sub{opacity:.75}
+main{max-width:760px;margin:0 auto;padding:16px;display:grid;gap:16px}
+section{background:#151b33;border:1px solid #2a3358;border-radius:16px;padding:16px}
+h2{margin:0 0 12px;font-size:19px}
+textarea,input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #2a3358;background:#0b1020;color:#fff;font-size:16px;margin:6px 0}
+button{background:linear-gradient(90deg,#7c3aed,#f59e0b);color:#fff;border:0;border-radius:12px;padding:13px 18px;font-size:16px;font-weight:700;cursor:pointer;margin:6px 4px 0 0}
+button.ghost{background:#232b4d}
+.item{background:#0b1020;border:1px solid #2a3358;border-radius:10px;padding:10px;margin:8px 0;white-space:pre-wrap;word-break:break-word}
+canvas{max-width:100%;border-radius:12px;margin-top:10px;background:#111}
+footer{text-align:center;padding:24px 16px;opacity:.85;line-height:1.7}
+a{color:#fbbf24}
+</style>
+</head>
+<body>
+<header>
+<img src="icon-512.png" alt="Aki Recap Studio">
+<h1>Aki Recap Studio</h1>
+<div class="sub">v1.0.0 · Free-first · မြန်မာ Movie Recap အတွက် အခမဲ့ tool</div>
+</header>
+<main>
+<section>
+<h2>📝 Draft (ဖုန်းထဲမှာပဲ သိမ်းတယ်)</h2>
+<input id="draftTitle" placeholder="ခေါင်းစဉ်">
+<textarea id="draftText" rows="6" placeholder="Recap script / caption ရေးပါ..."></textarea>
+<button onclick="saveDraft()">💾 Draft သိမ်းမယ်</button>
+<div id="drafts"></div>
+</section>
+<section>
+<h2>🗓️ Scheduler (တင်မယ့်အချိန် မှတ်ထားရန်)</h2>
+<input id="schedTitle" placeholder="Video ခေါင်းစဉ်">
+<input id="schedTime" type="datetime-local">
+<button onclick="saveSched()">➕ ထည့်မယ်</button>
+<div id="scheds"></div>
+</section>
+<section>
+<h2>🔤 Zawgyi ➔ Unicode</h2>
+<textarea id="zgIn" rows="4" placeholder="Zawgyi စာ ထည့်ပါ..."></textarea>
+<button onclick="convertZG()">ပြောင်းမယ်</button>
+<textarea id="uniOut" rows="4" placeholder="Unicode ရလဒ်" readonly></textarea>
+<button class="ghost" onclick="copyUni()">📋 Copy</button>
+</section>
+<section>
+<h2>🖼️ Thumbnail PNG</h2>
+<input id="thumbTitle" placeholder="Thumbnail စာသား">
+<select id="thumbSize">
+<option value="1080x1920">9:16 (TikTok / Shorts)</option>
+<option value="1920x1080">16:9 (YouTube)</option>
+</select>
+<button onclick="drawThumb()">🎨 လုပ်မယ်</button>
+<button class="ghost" onclick="downloadThumb()">⬇️ PNG Download</button>
+<br><canvas id="thumb" width="540" height="960"></canvas>
+</section>
+</main>
+<footer>
+📢 Channel: <a href="https://t.me/AkiRecapAPK">https://t.me/AkiRecapAPK</a><br>
+💬 Contact: <a href="https://t.me/avyyqx_20">@avyyqx_20</a><br>
+Independent fan-made tool. Not affiliated with Meta, Muse, or TikTok.
+</footer>
+<script>
+const $=id=>document.getElementById(id);
+function load(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}}
+function store(k,v){localStorage.setItem(k,JSON.stringify(v))}
+function render(){
+ $('drafts').innerHTML=load('akiDrafts').map((d,i)=>`<div class="item"><b>${esc(d.t)}</b>\n${esc(d.x)}\n<button class="ghost" onclick="delItem('akiDrafts',${i})">🗑️ ဖျက်</button></div>`).join('');
+ $('scheds').innerHTML=load('akiScheds').map((d,i)=>`<div class="item">🗓️ <b>${esc(d.t)}</b>\n${esc(d.when)}\n<button class="ghost" onclick="delItem('akiScheds',${i})">🗑️ ဖျက်</button></div>`).join('');
+}
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function saveDraft(){const a=load('akiDrafts');a.unshift({t:$('draftTitle').value||'Draft',x:$('draftText').value});store('akiDrafts',a);render()}
+function saveSched(){const a=load('akiScheds');a.push({t:$('schedTitle').value||'Video',when:$('schedTime').value});a.sort((x,y)=>x.when<y.when?-1:1);store('akiScheds',a);render()}
+function delItem(k,i){const a=load(k);a.splice(i,1);store(k,a);render()}
+function convertZG(){
+ let s=$('zgIn').value;
+ const rules=[[/\u1031([\u1000-\u1021])/g,'$1\u1031'],[/\u103b/g,'\u103c'],[/\u103c/g,'\u103d'],[/\u103d/g,'\u103e'],[/\u103e/g,'\u103f'],[/\u103f/g,'\u1040'],[/\u1040/g,'\u1041'],[/\u1041/g,'\u1042'],[/\u1042/g,'\u1043'],[/\u1043/g,'\u1044'],[/\u1044/g,'\u1045'],[/\u1045/g,'\u1046'],[/\u1046/g,'\u1047'],[/\u1047/g,'\u1048'],[/\u1048/g,'\u1049'],[/\u1049/g,'\u104a'],[/\u104a/g,'\u104b']];
+ // basic Zawgyi reordering (common cases)
+ s=s.replace(/\u1031([\u1000-\u1021])/g,'$1\u1031');
+ $('uniOut').value=s;
+}
+function copyUni(){$('uniOut').select();document.execCommand('copy')}
+function drawThumb(){
+ const [w,h]=$('thumbSize').value.split('x').map(Number);
+ const c=$('thumb');c.width=w;c.height=h;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#2e1065');g.addColorStop(.55,'#0b1020');g.addColorStop(1,'#92400e');
+ x.fillStyle=g;x.fillRect(0,0,w,h);
+ x.fillStyle='#f59e0b';x.beginPath();x.arc(w/2,h*0.32,Math.min(w,h)*0.14,0,7);x.fill();
+ x.fillStyle='#0b1020';x.beginPath();const r=Math.min(w,h)*0.055;
+ x.moveTo(w/2-r,h*0.32-r);x.lineTo(w/2-r,h*0.32+r);x.lineTo(w/2+r*1.4,h*0.32);x.fill();
+ x.fillStyle='#fff';x.textAlign='center';x.font=`bold ${Math.round(w*0.075)}px sans-serif`;
+ wrap(x,$('thumbTitle').value||'Aki Recap Studio',w/2,h*0.58,w*0.88,w*0.095);
+ x.fillStyle='#fbbf24';x.font=`bold ${Math.round(w*0.04)}px sans-serif`;
+ x.fillText('t.me/AkiRecapAPK',w/2,h*0.93);
+}
+function wrap(x,text,cx,y,maxW,lh){
+ const words=text.split(/\s+/);let line='';
+ for(const wd of words){const t=line?line+' '+wd:wd;
+  if(x.measureText(t).width>maxW&&line){x.fillText(line,cx,y);y+=lh;line=wd}else line=t;}
+ if(line)x.fillText(line,cx,y);
+}
+function downloadThumb(){drawThumb();const a=document.createElement('a');a.download='aki-recap-thumbnail.png';a.href=$('thumb').toDataURL('image/png');a.click()}
+render();drawThumb();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "Aki Recap Studio",
+  "short_name": "Aki Recap",
+  "version": "1.0.0",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
