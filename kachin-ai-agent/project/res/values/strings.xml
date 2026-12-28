@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kachin AI Agent</string>
+    <string name="accessibility_desc">Kachin AI Agent ကို Back / Home / Recents နဲ့ မျက်နှာပြင်အလယ် နှိပ်ခြင်းတို့ လုပ်နိုင်အောင် ခွင့်ပြုပေးပါတယ်။ သင် ကိုယ်တိုင် ဖွင့်မှသာ အလုပ်လုပ်ပါတယ်။</string>
+</resources>
