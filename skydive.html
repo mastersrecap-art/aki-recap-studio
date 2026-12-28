@@ -291,5 +291,18 @@ function renderHistory(){
 function clearHistory(){store('skydive_history',[]);renderHistory();}
 renderNotes();renderHistory();
 </script>
+<script>
+if(!window.Android){window.Android={
+ openYouTube:function(q){location.href=q?('https://www.youtube.com/results?search_query='+encodeURIComponent(q)):'https://www.youtube.com';},
+ openSearch:function(q){location.href='https://www.google.com/search?q='+encodeURIComponent(q||'');},
+ openCamera:function(){alert('Camera က APK app ထဲမှာပဲ ရပါတယ်');},
+ openGallery:function(){alert('Gallery က APK app ထဲမှာပဲ ရပါတယ်');},
+ openFiles:function(){alert('Files က APK app ထဲမှာပဲ ရပါတယ်');},
+ openSettings:function(){alert('Settings က APK app ထဲမှာပဲ ရပါတယ်');},
+ openDialer:function(n){location.href='tel:'+(n||'');},
+ openApp:function(pkg){var m={'org.telegram.messenger':'https://t.me','com.zhiliaoapp.musically':'https://www.tiktok.com','com.facebook.katana':'https://www.facebook.com'};location.href=m[pkg]||'https://www.google.com';},
+ openAccessibility:function(){alert('Accessibility က APK app ထဲမှာပဲ ရပါတယ်');}
+};}
+</script>
 </body>
 </html>
