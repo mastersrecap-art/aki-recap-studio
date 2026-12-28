@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kachin AI Agent</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#0b1020;color:#e8ecf8;min-height:100vh;display:flex;flex-direction:column}
+header{padding:14px 16px 10px;background:linear-gradient(135deg,#123524,#0b1020);border-bottom:1px solid #223}
+header h1{font-size:20px}header .sub{font-size:12px;color:#9fb3c8;margin-top:2px}
+.dots{display:flex;gap:14px;margin-top:8px;font-size:12px}
+.dot{width:9px;height:9px;border-radius:50%;background:#556;display:inline-block;margin-right:5px}
+.dot.on{background:#2ecc71;box-shadow:0 0 6px #2ecc71}
+#chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:10px 13px;border-radius:16px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.me{align-self:flex-end;background:#1d6f4a;border-bottom-right-radius:4px}
+.bot{align-self:flex-start;background:#1a2340;border-bottom-left-radius:4px}
+.sys{align-self:center;background:#141b31;color:#9fb3c8;font-size:13px;text-align:center}
+.step{font-size:13px;color:#bcd}
+#preview{max-width:88%;align-self:flex-start;border-radius:12px;border:1px solid #334;display:none}
+.row{display:flex;gap:8px;padding:8px 12px;flex-wrap:wrap}
+button{background:#1d2a4d;color:#e8ecf8;border:1px solid #33477a;border-radius:12px;padding:10px 12px;font-size:14px;cursor:pointer}
+button:active{background:#2a3c68}
+button.primary{background:#1d6f4a;border-color:#2a9d68}
+button.danger{background:#5a1d2a;border-color:#8a2a3d}
+#inputbar{display:flex;gap:8px;padding:10px 12px 14px;background:#0e1530;border-top:1px solid #223;position:sticky;bottom:0}
+#cmd{flex:1;background:#16204a;color:#fff;border:1px solid #33477a;border-radius:12px;padding:12px;font-size:16px}
+.panel{display:none;padding:14px;background:#101736;border-top:1px solid #223;max-height:55vh;overflow-y:auto}
+.panel h2{font-size:16px;margin-bottom:10px}
+.item{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #1e2a4d;font-size:14px;align-items:center}
+.item .grow{flex:1;word-break:break-all}
+.small{font-size:12px;color:#9fb3c8}
+input[type=text],input[type=password]{width:100%;background:#16204a;color:#fff;border:1px solid #33477a;border-radius:10px;padding:11px;font-size:15px;margin:6px 0}
+a{color:#5fd3a5}
+</style>
+</head>
+<body>
+<header>
+<h1>🧠 Kachin AI Agent <span class="small">v1.0</span></h1>
+<div class="sub">မြန်မာလို ခိုင်းလို့ရတဲ့ ဖုန်း Agent — Aki ဖန်တီးထားပါတယ်</div>
+<div class="dots">
+<span><span class="dot" id="dotVoice"></span>🎤 Voice</span>
+<span><span class="dot" id="dotScreen"></span>📺 Screen</span>
+<span><span class="dot" id="dotAcc"></span>♿ Accessibility</span>
+</div>
+</header>
+
+<div id="chat"></div>
+<img id="preview" alt="Screenshot preview">
+
+<div class="row">
+<button onclick="screenShare()">📺 Screen Share</button>
+<button onclick="accPanel()">♿ Accessibility</button>
+<button onclick="filesPanel()">📁 Files</button>
+<button onclick="memoryPanel()">🧠 Memory</button>
+<button onclick="historyPanel()">🕘 History</button>
+<button onclick="settingsPanel()">⚙ Settings</button>
+</div>
+
+<div class="panel" id="panel"></div>
+
+<div id="inputbar">
+<button onclick="voice()" title="အသံဖြင့် ခိုင်းရန်">🎤</button>
+<input id="cmd" placeholder="အမိန့် ရိုက်ပါ… ဥပမာ YouTube မှာ သီချင်း ရှာ" onkeydown="if(event.key==='Enter')startAgent()">
+<button class="primary" onclick="startAgent()">▶ Agent Start</button>
+<button class="danger" onclick="stopAgent()">⏹ Stop</button>
+</div>
+
+<script>
+var timers=[], running=false;
+function $(id){return document.getElementById(id)}
+function hasAndroid(){return typeof Android!=="undefined"}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function addMsg(text,cls){var d=document.createElement("div");d.className="msg "+(cls||"bot");d.innerHTML=esc(text);$("chat").appendChild(d);$("chat").scrollTop=$("chat").scrollHeight;return d}
+function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function addHistory(cmd,result){var h=load("kachin_history",[]);h.unshift({t:new Date().toLocaleString(),cmd:cmd,result:result});save("kachin_history",h.slice(0,100))}
+function refreshDots(){
+  if(hasAndroid()){
+    try{$("dotAcc").className="dot"+(Android.isAccessibilityOn()?" on":"")}catch(e){}
+    try{$("dotScreen").className="dot"+(Android.isScreenCaptureOn()?" on":"")}catch(e){}
+  }
+}
+setInterval(refreshDots,2000);
+
+function voice(){
+  if(!hasAndroid()){addMsg("ဒီနေရာမှာ အသံစနစ် မရပါ — APK ထဲမှာ သုံးပါ","sys");return}
+  $("dotVoice").className="dot on";
+  addMsg("🎤 နားထောင်နေပါတယ်… အမိန့် ပြောပါ","sys");
+  Android.startVoice();
+}
+window.onVoiceResult=function(text){$("dotVoice").className="dot";$("cmd").value=text;addMsg(text,"me");runCommand(text)};
+window.onVoiceError=function(){$("dotVoice").className="dot";addMsg("အသံ မကြားရပါ — စာရိုက်ပြီး ခိုင်းပါ 🙏","sys")};
+window.onActionResult=function(ok){if(!ok)addMsg("⚠️ လုပ်ဆောင်မှု မအောင်မြင်ပါ — App ရှိမရှိ စစ်ပါ","sys")};
+window.onScreenStatus=function(on,msg){$("dotScreen").className="dot"+(on?" on":"");addMsg((on?"✅ ":"ℹ️ ")+msg,"sys");if(on&&hasAndroid()){addMsg("📸 Screenshot ရိုက်နေပါတယ်…","sys");setTimeout(function(){Android.captureScreenshot()},800)}};
+window.onScreenshot=function(dataUrl,path){var img=$("preview");img.src=dataUrl;img.style.display="block";$("chat").appendChild(img);$("chat").scrollTop=$("chat").scrollHeight;addMsg("📸 Screenshot ရပြီ (preview ပဲ ပြတာပါ — AI က ပုံကို ဖတ်ပြီး နားလည်တာ မဟုတ်ပါ)\nသိမ်းထားတဲ့နေရာ: "+path,"bot");addHistory("screenshot","ရိုက်ပြီး")};
+
+function screenShare(){
+  if(!hasAndroid()){addMsg("APK ထဲမှာသာ Screen Share ရပါတယ်","sys");return}
+  if(Android.isScreenCaptureOn()){
+    if(confirm("Screenshot ထပ်ရိုက်မလား? (Cancel = Screen Share ပိတ်မယ်)"))Android.captureScreenshot();
+    else Android.stopScreenCapture();
+  }else{
+    if(confirm("Screen Share ခွင့်ပြုချက် တောင်းပါမယ်။ ဆက်လုပ်မလား?"))Android.startScreenCapture();
+  }
+}
+function accPanel(){
+  var on=hasAndroid()&&Android.isAccessibilityOn();
+  showPanel("<h2>♿ Accessibility</h2>"+
+  "<p class='small'>အခြေအနေ: "+(on?"✅ ဖွင့်ထားပါတယ်":"❌ ပိတ်ထားပါတယ်")+"<br>ဖွင့်ထားမှသာ Back / Home / Recents / အလယ်နှိပ် လုပ်လို့ရပါတယ်။ အခြေခံ လုပ်ဆောင်ချက်ပဲ ဖြစ်ပါတယ် — App တိုင်းကို အပြည့်အဝ ထိန်းချုပ်နိုင်တာ မဟုတ်ပါ။</p>"+
+  "<div class='row'><button onclick='accSettings()'>⚙ Accessibility Settings ဖွင့်ရန်</button></div>"+
+  "<div class='row'><button onclick='accDo(\"back\")'>⬅ Back စမ်းရန်</button><button onclick='accDo(\"home\")'>🏠 Home စမ်းရန်</button><button onclick='accDo(\"recents\")'>🗂 Recents</button><button onclick='accDo(\"clickCenter\")'>👆 အလယ်နှိပ်ရန်</button></div>");
+}
+function accSettings(){if(confirm("Accessibility Settings ဖွင့်ပြီး Kachin AI Agent ကို ဖွင့်ပေးပါ။ ဆက်လုပ်မလား?")&&hasAndroid())Android.openAccessibilitySettings()}
+function accDo(a){
+  if(!hasAndroid()||!Android.isAccessibilityOn()){alert("Accessibility အရင် ဖွင့်ပါ");return}
+  if(!confirm("ဒီ လုပ်ဆောင်ချက် ("+a+") ကို တကယ် လုပ်မလား?"))return;
+  var ok=Android.accessibilityAction(a);
+  addMsg(ok?"✅ "+a+" လုပ်ပြီးပါပြီ":"⚠️ "+a+" မရပါ","sys");addHistory("accessibility:"+a,ok?"အောင်မြင်":"မအောင်မြင်");
+}
+function filesPanel(){
+  if(!hasAndroid()){showPanel("<h2>📁 Files</h2><p class='small'>APK ထဲမှာသာ ရပါတယ်</p>");return}
+  var files=[];try{files=JSON.parse(Android.listDownloads())}catch(e){}
+  var html="<h2>📁 Files (Downloads + App folder)</h2>";
+  if(!files.length)html+="<p class='small'>ဖိုင် မတွေ့ပါ။ Storage permission ခွင့်ပြုထားဖို့ လိုနိုင်ပါတယ်။</p>";
+  files.forEach(function(f,i){
+    html+="<div class='item'><span class='grow'>"+esc(f.name)+"<br><span class='small'>"+Math.round(f.size/1024)+" KB</span></span>"+
+    "<button onclick='openF("+i+")'>ဖွင့်</button><button class='danger' onclick='delF("+i+")'>ဖျက်</button></div>";
+  });
+  window._files=files;showPanel(html);
+}
+function openF(i){var f=window._files[i];if(confirm(f.name+" ကို ဖွင့်မလား?"))Android.openFile(f.path)}
+function delF(i){var f=window._files[i];if(!confirm(f.name+" ကို တကယ် ဖျက်မလား? ပြန်မရနိုင်ပါ!"))return;
+  var ok=Android.deleteFile(f.path);alert(ok?"ဖျက်ပြီးပါပြီ ✅":"ဖျက်လို့ မရပါ ⚠️");filesPanel()}
+function memoryPanel(){
+  var m=load("kachin_memory",[]);
+  var html="<h2>🧠 Memory</h2><p class='small'>\"မှတ်ထား …\" လို့ ခိုင်းရင် ဒီမှာ သိမ်းပါတယ် (ဖုန်းထဲမှာပဲ)</p>";
+  if(!m.length)html+="<p class='small'>မှတ်ထားတာ မရှိသေးပါ</p>";
+  m.forEach(function(x,i){html+="<div class='item'><span class='grow'>"+esc(x)+"</span><button class='danger' onclick='delMem("+i+")'>ဖျက်</button></div>"});
+  html+="<input type='text' id='memIn' placeholder='အသစ် မှတ်ရန်…'><button class='primary' onclick='addMem()'>➕ မှတ်မယ်</button>";
+  showPanel(html);
+}
+function addMem(){var v=$("memIn").value.trim();if(!v)return;var m=load("kachin_memory",[]);m.unshift(v);save("kachin_memory",m);memoryPanel()}
+function delMem(i){if(!confirm("ဒီ မှတ်စု ဖျက်မလား?"))return;var m=load("kachin_memory",[]);m.splice(i,1);save("kachin_memory",m);memoryPanel()}
+function historyPanel(){
+  var h=load("kachin_history",[]);
+  var html="<h2>🕘 History</h2>";
+  if(!h.length)html+="<p class='small'>မှတ်တမ်း မရှိသေးပါ</p>";
+  h.forEach(function(x){html+="<div class='item'><span class='grow'>"+esc(x.cmd)+"<br><span class='small'>"+esc(x.t)+" • "+esc(x.result)+"</span></span></div>"});
+  html+="<div class='row'><button class='danger' onclick='clearHist()'>🗑 History အကုန် ရှင်းရန်</button></div>";
+  showPanel(html);
+}
+function clearHist(){if(!confirm("History အကုန် ဖျက်မလား?"))return;save("kachin_history",[]);historyPanel()}
+function settingsPanel(){
+  var key=localStorage.getItem("kachin_openai_key")||"";
+  showPanel("<h2>⚙ Settings</h2>"+
+  "<p class='small'>ကိုယ်ပိုင် OpenAI API key (ရွေးချယ်ခွင့်): ထည့်ထားရင် မသိတဲ့ အမိန့်တွေကို OpenAI ကို မေးပါတယ်။ Key က ဒီဖုန်း localStorage ထဲမှာပဲ သိမ်းပြီး App ထဲမှာ ထည့်သွင်းထားတာ မရှိပါ။ Key မရှိရင် offline intent parser ပဲ အလုပ်လုပ်ပါတယ်။</p>"+
+  "<input type='password' id='keyIn' placeholder='sk-…' value='"+esc(key)+"'>"+
+  "<div class='row'><button class='primary' onclick='saveKey()'>💾 Key သိမ်းရန်</button><button class='danger' onclick='clearKey()'>Key ဖျက်ရန်</button></div>"+
+  "<p class='small'>ဘာသာ: မြန်မာ / English အမိန့် နှစ်မျိုးလုံး ရပါတယ်။<br><br>"+
+  "ℹ️ Kachin AI Agent v1.0 — Aki ဖန်တီးထားတဲ့ fan-made app ဖြစ်ပါတယ်။ OpenAI / Meta / Muse တို့နဲ့ မသက်ဆိုင်ပါ၊ တရားဝင် app မဟုတ်ပါ။<br>"+
+  "ဆက်သွယ်ရန်: @Akistudioon</p>");
+}
+function saveKey(){localStorage.setItem("kachin_openai_key",$("keyIn").value.trim());alert("Key သိမ်းပြီးပါပြီ ✅ (ဒီဖုန်းထဲမှာပဲ)")}
+function clearKey(){localStorage.removeItem("kachin_openai_key");settingsPanel()}
+function showPanel(html){var p=$("panel");p.innerHTML=html+"<div class='row'><button onclick='hidePanel()'>✖ ပိတ်ရန်</button></div>";p.style.display="block"}
+function hidePanel(){$("panel").style.display="none"}
+
+function stopAgent(){timers.forEach(clearTimeout);timers=[];if(running){running=false;addMsg("⏹ ရပ်လိုက်ပါပြီ","sys")}}
+function startAgent(){var v=$("cmd").value.trim();if(!v){addMsg("အမိန့် အရင် ရိုက်ပါ 🙏","sys");return}$("cmd").value="";addMsg(v,"me");runCommand(v)}
+
+var APPS={telegram:["org.telegram.messenger","Telegram"],tiktok:["com.zhiliaoapp.musically","TikTok"],facebook:["com.facebook.katana","Facebook"],youtube:["com.google.android.youtube","YouTube"],messenger:["com.facebook.orca","Messenger"],instagram:["com.instagram.android","Instagram"],whatsapp:["com.whatsapp","WhatsApp"],viber:["com.viber.voip","Viber"]};
+
+function plan(steps){
+  // steps: [{label, fn, confirmText}]
+  stopAgent();running=true;
+  var lines=steps.map(function(s,i){return (i+1)+". "+s.label}).join("\n");
+  addMsg("📋 အစီအစဉ်:\n"+lines,"bot");
+  steps.forEach(function(s,i){
+    timers.push(setTimeout(function(){
+      if(!running)return;
+      addMsg("▶ "+(i+1)+". "+s.label,"sys");
+      if(s.confirmText&&!confirm(s.confirmText)){addMsg("⏭ ကျော်လိုက်ပါတယ်: "+s.label,"sys")}
+      else{try{s.fn()}catch(e){addMsg("⚠️ မအောင်မြင်ပါ: "+s.label,"sys")}}
+      if(i===steps.length-1){running=false;addMsg("✅ ပြီးပါပြီ","sys")}
+    },700*(i+1)));
+  });
+}
+function needAndroid(){if(!hasAndroid()){addMsg("ဒီ လုပ်ဆောင်ချက်က APK ထဲမှာသာ ရပါတယ်","sys");return false}return true}
+
+function runCommand(raw){
+  var t=raw.trim(), low=t.toLowerCase();
+  function done(r){addHistory(t,r)}
+  // Memory save
+  var memMatch=t.match(/မှတ်ထား[:：]?\s*(.+)/)||low.match(/^remember[: ]+(.+)/);
+  if(memMatch){var m=load("kachin_memory",[]);m.unshift(memMatch[1].trim());save("kachin_memory",m);
+    addMsg("🧠 မှတ်ထားပြီးပါပြီ: "+memMatch[1].trim(),"bot");done("memory သိမ်း");return}
+  if(/မှတ်ထားတာ|memory/.test(low)){memoryPanel();addMsg("🧠 Memory ဖွင့်ပေးထားပါတယ်","bot");done("memory ပြခိုင်း");return}
+  if(/history|မှတ်တမ်း/.test(low)){historyPanel();done("history");return}
+  if(/^(help|အကူအညီ|ဘာလုပ်နိုင်လဲ)/.test(low)){showHelp();done("help");return}
+  if(/about|အကြောင်း/.test(low)){settingsPanel();done("about");return}
+  if(/screenshot|စခရင်ရှော့|မျက်နှာပြင် ရိုက်/.test(low)){
+    if(!needAndroid())return;
+    if(Android.isScreenCaptureOn())plan([{label:"Screenshot ရိုက်ရန်",fn:function(){Android.captureScreenshot()}}]);
+    else plan([{label:"Screen Share ခွင့်ပြုချက် တောင်းရန်",confirmText:"Screen Share စမလား?",fn:function(){Android.startScreenCapture()}}]);
+    done("screenshot");return}
+  if(/^(back|နောက်ပြန်|ပြန်ထွက်)/.test(low)){accDo("back");done("back");return}
+  if(/^(home|ဟုမ်း|ပင်မမျက်နှာပြင်)/.test(low)){accDo("home");done("home");return}
+  if(/recents|နောက်ဆုံး app/.test(low)){accDo("recents");done("recents");return}
+  if(/အလယ်နှိပ်|click center/.test(low)){accDo("clickCenter");done("click center");return}
+  if(/accessibility/.test(low)){accPanel();done("accessibility panel");return}
+  // Reminder (in-app timer only, honest)
+  var rem=t.match(/(\d+)\s*(မိနစ်|min)/);
+  if(rem&&/သတိပေး|remind/.test(low)){
+    var mins=parseInt(rem[1],10);
+    addMsg("⏰ "+mins+" မိနစ်ကြာရင် ဒီ App ထဲမှာ သတိပေးပါမယ် (App ပိတ်ထားရင် မပေးနိုင်ပါ)","bot");
+    timers.push(setTimeout(function(){addMsg("⏰ သတိပေးချက်: "+t,"bot");if(hasAndroid())Android.toast("⏰ "+t)},mins*60000));
+    done("reminder "+mins+"min");return}
+  // YouTube
+  var yt=t.match(/youtube\s*(?:မှာ|ထဲမှာ)?\s*(.+?)\s*(?:ရှာ|ဖွင့်|ကြည့်)?$/i)||t.match(/(.+?)\s*youtube\s*(?:မှာ)?\s*(?:ရှာ|ဖွင့်|ကြည့်)/i);
+  if(/youtube/i.test(low)){
+    var q=yt?yt[1].replace(/မှာ|ရှာ|ဖွင့်|ကြည့်/g,"").trim():"";
+    if(!needAndroid())return;
+    plan([{label:"YouTube "+(q?('"'+q+'" ရှာရန်'):"ဖွင့်ရန်"),confirmText:"YouTube ဖွင့်မလား?",fn:function(){Android.openYouTube(q)}}]);
+    done("youtube "+q);return}
+  // Dial
+  var dial=t.match(/(?:ဖုန်းဆက်|call|dial)\s*([0-9+\s-]{5,})/i);
+  if(dial){if(!needAndroid())return;var num=dial[1].trim();
+    plan([{label:num+" ကို ဖုန်းဆက်ရန် Dialer ဖွင့်ရန်",confirmText:num+" ကို ဆက်ဖို့ Dialer ဖွင့်မလား? (အလိုအလျောက် မဆက်ပါ)",fn:function(){Android.openDialer(num)}}]);
+    done("dial "+num);return}
+  // Open app by name
+  for(var k in APPS){if(low.indexOf(k)>=0&&/ဖွင့်|open/.test(low)){
+    if(!needAndroid())return;(function(app){plan([{label:app[1]+" ဖွင့်ရန်",confirmText:app[1]+" ဖွင့်မလား?",fn:function(){Android.openApp(app[0])}}])})(APPS[k]);
+    done("open "+k);return}}
+  if(/ကင်မရာ|camera/.test(low)){if(!needAndroid())return;
+    plan([{label:"Camera ဖွင့်ရန်",confirmText:"Camera ဖွင့်မလား?",fn:function(){Android.openCamera()}}]);done("camera");return}
+  if(/ဂယ်လာရီ|gallery|ဓာတ်ပုံများ/.test(low)){if(!needAndroid())return;
+    plan([{label:"Gallery ဖွင့်ရန်",confirmText:"Gallery ဖွင့်မလား?",fn:function(){Android.openGallery()}}]);done("gallery");return}
+  if(/ဖိုင်များ|files|downloads/.test(low)){filesPanel();done("files");return}
+  if(/settings|ဆက်တင်/.test(low)){if(!needAndroid())return;
+    plan([{label:"Settings ဖွင့်ရန်",confirmText:"Settings ဖွင့်မလား?",fn:function(){Android.openSettings()}}]);done("settings");return}
+  // Website
+  var site=t.match(/(https?:\/\/\S+|[\w-]+\.(?:com|net|org|io|mm|me)\S*)/i);
+  if(site&&/ဖွင့်|open|website|ဝက်ဘ်ဆိုက်/.test(low)){if(!needAndroid())return;
+    var url=site[1];if(!/^https?:/.test(url))url="https://"+url;
+    plan([{label:url+" ဖွင့်ရန်",confirmText:url+" ဖွင့်မလား?",fn:function(){Android.openUrl(url)}}]);done("url "+url);return}
+  // Search
+  var srch=t.match(/(?:google\s*(?:မှာ)?|ရှာပေး|search)\s*(.+)/i)||t.match(/(.+?)\s*(?:ရှာပေး|ရှာပါ)$/);
+  if(srch){if(!needAndroid())return;var sq=srch[1].trim();
+    plan([{label:'Google မှာ "'+sq+'" ရှာရန်',confirmText:"Browser မှာ ရှာမလား?",fn:function(){Android.openSearch(sq)}}]);
+    done("search "+sq);return}
+  // Unknown: OpenAI with own key, else search offer
+  var key=localStorage.getItem("kachin_openai_key")||"";
+  if(key){askOpenAI(t,key);return}
+  addMsg("🤔 ဒီ အမိန့်ကို မသိသေးပါ။ Google မှာ ရှာပေးရမလား?\n(⚙ Settings မှာ ကိုယ်ပိုင် OpenAI key ထည့်ထားရင် AI ကို မေးပေးနိုင်ပါတယ်)","bot");
+  if(needAndroid()&&confirm('"'+t+'" ကို Google မှာ ရှာမလား?'))Android.openSearch(t);
+  done("unknown");
+}
+function askOpenAI(prompt,key){
+  addMsg("🧠 OpenAI ကို မေးနေပါတယ်… (ကိုယ်ပိုင် key နဲ့)","sys");
+  fetch("https://api.openai.com/v1/chat/completions",{method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+    body:JSON.stringify({model:"gpt-4o-mini",messages:[
+      {role:"system",content:"You are Kachin AI Agent, a helpful phone assistant. Reply in Burmese, short and clear."},
+      {role:"user",content:prompt}]})})
+  .then(function(r){return r.json()})
+  .then(function(j){
+    if(j.choices&&j.choices[0]){addMsg(j.choices[0].message.content,"bot");addHistory(prompt,"OpenAI အဖြေ")}
+    else{addMsg("⚠️ OpenAI အဖြေ မရပါ: "+JSON.stringify(j.error&&j.error.message||j).slice(0,200),"bot");addHistory(prompt,"OpenAI error")}
+  })
+  .catch(function(e){addMsg("⚠️ OpenAI ချိတ်လို့ မရပါ (internet / key စစ်ပါ): "+e.message,"bot");addHistory(prompt,"OpenAI fail")});
+}
+function showHelp(){
+  addMsg("🧠 Kachin AI Agent — လုပ်နိုင်တာများ:\n"+
+  "• YouTube မှာ [အမည်] ရှာ\n• Google မှာ [အကြောင်း] ရှာ / [အကြောင်း] ရှာပေး\n"+
+  "• Telegram / TikTok / Facebook ဖွင့်\n• ကင်မရာ ဖွင့် / ဂယ်လာရီ ဖွင့် / ဖိုင်များ\n"+
+  "• ဆက်တင် ဖွင့် / ဖုန်းဆက် 09xxxxxxx\n• မှတ်ထား [အကြောင်း] — Memory သိမ်း\n"+
+  "• 5 မိနစ် သတိပေး — App ထဲ reminder\n• screenshot — Screen Share ပြီး preview\n"+
+  "• back / home — Accessibility ဖွင့်ထားမှသာ\n"+
+  "🎤 နှိပ်ပြီး အသံနဲ့လည်း ခိုင်းနိုင်ပါတယ်။","bot");
+}
+addMsg("မင်္ဂလာပါ Aki 🙏 ကျွန်တော် Kachin AI Agent v1.0 ပါ။\nအမိန့် ရိုက်ပါ (သို့) 🎤 နှိပ်ပြီး ပြောပါ။ \"အကူအညီ\" လို့ ရိုက်ရင် လုပ်နိုင်တာတွေ ပြပေးပါမယ်။","bot");
+refreshDots();
+</script>
+<script>
+if(!window.Android){window.Android={
+ openYouTube:function(q){location.href=q?('https://www.youtube.com/results?search_query='+encodeURIComponent(q)):'https://www.youtube.com';},
+ openSearch:function(q){location.href='https://www.google.com/search?q='+encodeURIComponent(q||'');},
+ openCamera:function(){alert('Camera က APK ထဲမှာပဲ ရပါတယ်');},
+ openGallery:function(){alert('Gallery က APK ထဲမှာပဲ ရပါတယ်');},
+ openFiles:function(){alert('Files က APK ထဲမှာပဲ ရပါတယ်');},
+ openSettings:function(){alert('Settings က APK ထဲမှာပဲ ရပါတယ်');},
+ openDialer:function(n){location.href='tel:'+(n||'');},
+ openApp:function(pkg){var m={'org.telegram.messenger':'https://t.me','com.zhiliaoapp.musically':'https://www.tiktok.com','com.facebook.katana':'https://www.facebook.com'};location.href=m[pkg]||'https://www.google.com';},
+ openAccessibility:function(){alert('Accessibility က APK ထဲမှာပဲ ရပါတယ်');},
+ startVoice:function(){alert('အသံခိုင်းက APK ထဲမှာပဲ ရပါတယ်');},
+ startScreenShare:function(){alert('Screen Share က APK ထဲမှာပဲ ရပါတယ်');},
+ listFiles:function(){return '[]';},
+ deleteFile:function(){return false;},
+ openFile:function(){}
+};}
+</script>
+</body>
+</html>
