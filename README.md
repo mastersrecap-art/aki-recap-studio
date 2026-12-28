@@ -1,7 +1,7 @@
-# Aki Recap Studio
+# Aki Motion Studio
 
-v1.0.0 — free-first Myanmar movie recap tool: local Draft/Scheduler, Zawgyi to Unicode, 9:16 & 16:9 PNG Thumbnail.
+v1.1.0 — free-first Myanmar motion video tool: local Draft, Zawgyi to Unicode, 9:16 & 16:9 motion video and PNG snapshot.
 
-Channel: https://t.me/AkiRecapAPK
+Channel: https://t.me/AkiRecapAPK | Contact: @Akistudioon
 
-Independent fan-made tool. Not affiliated with Meta, Muse, or TikTok.
+Independent fan-made tool (Meta, Muse နှင့် TikTok တို့နှင့် သက်ဆိုင်ခြင်း မရှိပါ).

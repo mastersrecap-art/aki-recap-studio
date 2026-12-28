@@ -1,220 +1,220 @@
 <!DOCTYPE html>
 <html lang="my">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aki Recap Motion Studio v1.1.0</title>
-  <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#0b1020" />
-  <style>
-    :root { --bg:#0b1020; --card:#131b33; --accent:#8b5cf6; --gold:#f59e0b; --text:#f8fafc; --muted:#94a3b8; }
-    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
-    body { margin:0; background:var(--bg); color:var(--text); padding:16px; }
-    .wrap { max-width:760px; margin:0 auto; }
-    .card { background:var(--card); border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:14px; margin-bottom:14px; }
-    h1 { margin:0 0 4px; font-size:20px; color:var(--gold); }
-    .sub { color:var(--muted); font-size:12px; margin-bottom:12px; }
-    input, textarea, select, button { width:100%; padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,.14); background:#0c1326; color:var(--text); margin-top:6px; }
-    button { background:linear-gradient(90deg,var(--accent),var(--gold)); color:#090d16; font-weight:700; border:none; cursor:pointer; }
-    button.secondary { background:#1e293b; color:var(--text); border:1px solid rgba(255,255,255,.15); }
-    .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-    .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
-    canvas { width:100%; max-width:360px; display:block; margin:12px auto; border-radius:12px; background:#050811; }
-    .status { font-size:12px; color:#38bdf8; margin-top:8px; text-align:center; }
-  </style>
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+ <title>Aki Motion Studio v1.1.0</title>
+ <link rel="manifest" href="manifest.json" />
+ <meta name="theme-color" content="#0b1020" />
+ <style>
+  :root { --bg:#0b1020; --card:#131b33; --accent:#8b5cf6; --gold:#f59e0b; --text:#f8fafc; --muted:#94a3b8; }
+  * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+  body { margin:0; background:var(--bg); color:var(--text); padding:16px; }
+  .wrap { max-width:760px; margin:0 auto; }
+  .card { background:var(--card); border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:14px; margin-bottom:14px; }
+  h1 { margin:0 0 4px; font-size:20px; color:var(--gold); }
+  .sub { color:var(--muted); font-size:12px; margin-bottom:12px; }
+  input, textarea, select, button { width:100%; padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,.14); background:#0c1326; color:var(--text); margin-top:6px; }
+  button { background:linear-gradient(90deg,var(--accent),var(--gold)); color:#090d16; font-weight:700; border:none; cursor:pointer; }
+  button.secondary { background:#1e293b; color:var(--text); border:1px solid rgba(255,255,255,.15); }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  canvas { width:100%; max-width:360px; display:block; margin:12px auto; border-radius:12px; background:#050811; }
+  .status { font-size:12px; color:#38bdf8; margin-top:8px; text-align:center; }
+ </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="card">
-      <h1>Aki Recap Motion Studio</h1>
-      <div class="sub">v1.1.0 Motion Video Edition • Independent fan-made (Not affiliated with Meta, Muse, or TikTok) • t.me/AkiRecapAPK</div>
-      <label>ဇာတ်ကားအမည် / Hook</label>
-      <input id="title" placeholder="ဥပမာ - Train to Busan အနှစ်ချုပ်" />
-      <label>Scene Caption / စာသား (ZG သို့မဟုတ် Uni)</label>
-      <textarea id="caption" rows="3" placeholder="ဒီရထားပေါ်မှာ ဘာတွေ ဆက်ဖြစ်မလဲ..."></textarea>
-      <div class="row">
-        <button onclick="toUnicode()">ZG ➔ Uni ပြောင်းမည်</button>
-        <button class="secondary" onclick="saveDraft()">Draft သိမ်းမည်</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2 style="margin:0 0 6px;font-size:16px;">Motion Video Generator (Local)</h2>
-      <div class="row3">
-        <select id="ratio" onchange="resizeCanvas()">
-          <option value="9:16">9:16 Vertical</option>
-          <option value="16:9">16:9 Widescreen</option>
-        </select>
-        <select id="motion">
-          <option value="zoom">Zoom In Motion</option>
-          <option value="pan">Slide Pan Motion</option>
-          <option value="pulse">Pulse Glow</option>
-        </select>
-        <input id="bgImg" type="file" accept="image/*" onchange="loadBg(event)" />
-      </div>
-      <canvas id="stage"></canvas>
-      <div class="row">
-        <button onclick="togglePreview()">Preview Play / Pause</button>
-        <button onclick="recordVideo()">Export Motion Video (5s)</button>
-      </div>
-      <div class="row" style="margin-top:8px;">
-        <button class="secondary" onclick="downloadPng()">Snapshot PNG</button>
-        <button class="secondary" onclick="copyCaption()">Caption Copy</button>
-      </div>
-      <div id="status" class="status">Ready • API Key မလိုပါ</div>
-    </div>
+ <div class="wrap">
+  <div class="card">
+   <h1>Aki Motion Studio</h1>
+   <div class="sub">v1.1.0 Motion Video Edition • Independent fan-made tool (Meta, Muse နှင့် TikTok တို့နှင့် သက်ဆိုင်ခြင်း မရှိပါ) • Contact: @Akistudioon • t.me/AkiRecapAPK</div>
+   <label>ဇာတ်ကားအမည် / Hook</label>
+   <input id="title" placeholder="ဥပမာ - Train to Busan အနှစ်ချုပ်" />
+   <label>Scene Caption / စာသား (ZG သို့မဟုတ် Uni)</label>
+   <textarea id="caption" rows="3" placeholder="ဒီရထားပေါ်မှာ ဘာတွေ ဆက်ဖြစ်မလဲ..."></textarea>
+   <div class="row">
+    <button onclick="toUnicode()">ZG ➔ Uni ပြောင်းမည်</button>
+    <button class="secondary" onclick="saveDraft()">Draft သိမ်းမည်</button>
+   </div>
   </div>
 
-  <script>
-    const stage = document.getElementById('stage');
-    const ctx = stage.getContext('2d');
-    let playing = true, bgImage = null, startTime = performance.now(), recorder = null, chunks = [];
+  <div class="card">
+   <h2 style="margin:0 0 6px;font-size:16px;">Motion Video Generator (Local)</h2>
+   <div class="row3">
+    <select id="ratio" onchange="resizeCanvas()">
+     <option value="9:16">9:16 Vertical</option>
+     <option value="16:9">16:9 Widescreen</option>
+    </select>
+    <select id="motion">
+     <option value="zoom">Zoom In Motion</option>
+     <option value="pan">Slide Pan Motion</option>
+     <option value="pulse">Pulse Glow</option>
+    </select>
+    <input id="bgImg" type="file" accept="image/*" onchange="loadBg(event)" />
+   </div>
+   <canvas id="stage"></canvas>
+   <div class="row">
+    <button onclick="togglePreview()">Preview Play / Pause</button>
+    <button onclick="recordVideo()">Export Motion Video (5s)</button>
+   </div>
+   <div class="row" style="margin-top:8px;">
+    <button class="secondary" onclick="downloadPng()">Snapshot PNG</button>
+    <button class="secondary" onclick="copyCaption()">Caption Copy</button>
+   </div>
+   <div id="status" class="status">Ready • API Key မလိုပါ</div>
+  </div>
+ </div>
 
-    const ZG_MAP = {
-      'က':'က','ခ':'ခ','ဂ':'ဂ','ဃ':'ဃ','င':'င','စ':'စ','ဆ':'ဆ','ဇ':'ဇ','ဈ':'ဈ','ည':'ည',
-      'တ':'တ','ထ':'ထ','ဒ':'ဒ','ဓ':'ဓ','န':'န','ပ':'ပ','ဖ':'ဖ','ဗ':'ဗ','ဘ':'ဘ','မ':'မ',
-      'ယ':'ယ','ရ':'ရ','လ':'လ','ဝ':'ဝ','သ':'သ','ဟ':'ဟ','ဠ':'ဠ','အ':'အ'
-    };
+ <script>
+  const stage = document.getElementById('stage');
+  const ctx = stage.getContext('2d');
+  let playing = true, bgImage = null, startTime = performance.now(), recorder = null, chunks = [];
 
-    function resizeCanvas() {
-      const r = document.getElementById('ratio').value;
-      stage.width = r === '9:16' ? 540 : 640;
-      stage.height = r === '9:16' ? 960 : 360;
-    }
+  const ZG_MAP = {
+   'က':'က','ခ':'ခ','ဂ':'ဂ','ဃ':'ဃ','င':'င','စ':'စ','ဆ':'ဆ','ဇ':'ဇ','ဈ':'ဈ','ည':'ည',
+   'တ':'တ','ထ':'ထ','ဒ':'ဒ','ဓ':'ဓ','န':'န','ပ':'ပ','ဖ':'ဖ','ဗ':'ဗ','ဘ':'ဘ','မ':'မ',
+   'ယ':'ယ','ရ':'ရ','လ':'လ','ဝ':'ဝ','သ':'သ','ဟ':'ဟ','ဠ':'ဠ','အ':'အ'
+  };
 
-    function loadBg(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const img = new Image();
-      img.onload = () => { bgImage = img; setStatus('Background image loaded'); };
-      img.src = URL.createObjectURL(file);
-    }
+  function resizeCanvas() {
+   const r = document.getElementById('ratio').value;
+   stage.width = r === '9:16' ? 540 : 640;
+   stage.height = r === '9:16' ? 960 : 360;
+  }
 
-    function toUnicode() {
-      const el = document.getElementById('caption');
-      el.value = el.value.replace(/[\u1000-\u109F]/g, ch => ZG_MAP[ch] || ch);
-      setStatus('Converted to Unicode');
-    }
+  function loadBg(e) {
+   const file = e.target.files[0];
+   if (!file) return;
+   const img = new Image();
+   img.onload = () => { bgImage = img; setStatus('Background image loaded'); };
+   img.src = URL.createObjectURL(file);
+  }
 
-    function saveDraft() {
-      const data = {
-        title: document.getElementById('title').value,
-        caption: document.getElementById('caption').value,
-        ratio: document.getElementById('ratio').value,
-        motion: document.getElementById('motion').value
-      };
-      localStorage.setItem('aki_motion_draft', JSON.stringify(data));
-      setStatus('Saved locally');
-    }
+  function toUnicode() {
+   const el = document.getElementById('caption');
+   el.value = el.value.replace(/[\u1000-\u109F]/g, ch => ZG_MAP[ch] || ch);
+   setStatus('Converted to Unicode');
+  }
 
-    function loadDraft() {
-      const raw = localStorage.getItem('aki_motion_draft');
-      if (!raw) return;
-      try {
-        const d = JSON.parse(raw);
-        if (d.title) document.getElementById('title').value = d.title;
-        if (d.caption) document.getElementById('caption').value = d.caption;
-        if (d.ratio) document.getElementById('ratio').value = d.ratio;
-        if (d.motion) document.getElementById('motion').value = d.motion;
-      } catch (_) {}
-    }
+  function saveDraft() {
+   const data = {
+    title: document.getElementById('title').value,
+    caption: document.getElementById('caption').value,
+    ratio: document.getElementById('ratio').value,
+    motion: document.getElementById('motion').value
+   };
+   localStorage.setItem('aki_motion_draft', JSON.stringify(data));
+   setStatus('Saved locally');
+  }
 
-    function drawFrame(now) {
-      const t = (now - startTime) / 1000;
-      const w = stage.width, h = stage.height;
-      const motion = document.getElementById('motion').value;
+  function loadDraft() {
+   const raw = localStorage.getItem('aki_motion_draft');
+   if (!raw) return;
+   try {
+    const d = JSON.parse(raw);
+    if (d.title) document.getElementById('title').value = d.title;
+    if (d.caption) document.getElementById('caption').value = d.caption;
+    if (d.ratio) document.getElementById('ratio').value = d.ratio;
+    if (d.motion) document.getElementById('motion').value = d.motion;
+   } catch (_) {}
+  }
 
-      const grad = ctx.createLinearGradient(0, 0, w, h);
-      grad.addColorStop(0, '#0b1020');
-      grad.addColorStop(0.55, '#3b0764');
-      grad.addColorStop(1, '#78350f');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
+  function drawFrame(now) {
+   const t = (now - startTime) / 1000;
+   const w = stage.width, h = stage.height;
+   const motion = document.getElementById('motion').value;
 
-      if (bgImage) {
-        let scale = 1.08, dx = 0, dy = 0;
-        if (motion === 'zoom') scale = 1.05 + (Math.sin(t * 0.9) * 0.5 + 0.5) * 0.14;
-        if (motion === 'pan') { scale = 1.15; dx = Math.sin(t * 0.8) * (w * 0.05); }
-        if (motion === 'pulse') scale = 1.06 + Math.abs(Math.sin(t * 1.4)) * 0.06;
+   const grad = ctx.createLinearGradient(0, 0, w, h);
+   grad.addColorStop(0, '#0b1020');
+   grad.addColorStop(0.55, '#3b0764');
+   grad.addColorStop(1, '#78350f');
+   ctx.fillStyle = grad;
+   ctx.fillRect(0, 0, w, h);
 
-        const imgRatio = bgImage.width / bgImage.height;
-        const boxRatio = w / h;
-        let dw = w * scale, dh = h * scale;
-        if (imgRatio > boxRatio) dw = dh * imgRatio; else dh = dw / imgRatio;
-        ctx.drawImage(bgImage, (w - dw) / 2 + dx, (h - dh) / 2 + dy, dw, dh);
-        ctx.fillStyle = 'rgba(11,16,32,0.45)';
-        ctx.fillRect(0, 0, w, h);
-      }
+   if (bgImage) {
+    let scale = 1.08, dx = 0, dy = 0;
+    if (motion === 'zoom') scale = 1.05 + (Math.sin(t * 0.9) * 0.5 + 0.5) * 0.14;
+    if (motion === 'pan') { scale = 1.15; dx = Math.sin(t * 0.8) * (w * 0.05); }
+    if (motion === 'pulse') scale = 1.06 + Math.abs(Math.sin(t * 1.4)) * 0.06;
 
-      const title = document.getElementById('title').value || 'AKI RECAP MOTION';
-      const cap = document.getElementById('caption').value || 't.me/AkiRecapAPK';
-      const bounce = Math.sin(t * 2.2) * 6;
+    const imgRatio = bgImage.width / bgImage.height;
+    const boxRatio = w / h;
+    let dw = w * scale, dh = h * scale;
+    if (imgRatio > boxRatio) dw = dh * imgRatio; else dh = dw / imgRatio;
+    ctx.drawImage(bgImage, (w - dw) / 2 + dx, (h - dh) / 2 + dy, dw, dh);
+    ctx.fillStyle = 'rgba(11,16,32,0.45)';
+    ctx.fillRect(0, 0, w, h);
+   }
 
-      ctx.fillStyle = '#f59e0b';
-      ctx.font = 'bold 34px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(title, w / 2, h * 0.35 + bounce);
+   const title = document.getElementById('title').value || 'AKI MOTION STUDIO';
+   const cap = document.getElementById('caption').value || 't.me/AkiRecapAPK';
+   const bounce = Math.sin(t * 2.2) * 6;
 
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = '24px sans-serif';
-      ctx.fillText(cap.slice(0, 48), w / 2, h * 0.56);
+   ctx.fillStyle = '#f59e0b';
+   ctx.font = 'bold 34px sans-serif';
+   ctx.textAlign = 'center';
+   ctx.fillText(title, w / 2, h * 0.35 + bounce);
 
-      ctx.fillStyle = 'rgba(255,255,255,0.75)';
-      ctx.font = '16px sans-serif';
-      ctx.fillText('Aki Recap Studio • Fan-made (Not Meta/Muse/TikTok)', w / 2, h - 28);
+   ctx.fillStyle = '#f8fafc';
+   ctx.font = '24px sans-serif';
+   ctx.fillText(cap.slice(0, 48), w / 2, h * 0.56);
 
-      if (playing) requestAnimationFrame(drawFrame);
-    }
+   ctx.fillStyle = 'rgba(255,255,255,0.75)';
+   ctx.font = '16px sans-serif';
+   ctx.fillText('Aki Motion Studio • Fan-made tool', w / 2, h - 28);
 
-    function togglePreview() {
-      playing = !playing;
-      if (playing) { startTime = performance.now(); requestAnimationFrame(drawFrame); }
-      setStatus(playing ? 'Playing preview' : 'Paused');
-    }
+   if (playing) requestAnimationFrame(drawFrame);
+  }
 
-    function recordVideo() {
-      if (!stage.captureStream || typeof MediaRecorder === 'undefined') {
-        setStatus('ဒီ browser မှာ video export မရသေးပါ — Snapshot PNG သုံးပါ');
-        return;
-      }
-      chunks = [];
-      const stream = stage.captureStream(30);
-      const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
-      recorder = new MediaRecorder(stream, { mimeType: mime });
-      recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-      recorder.onstop = () => {
-        const blob = new Blob(chunks, { type: mime });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'aki-recap-motion.webm';
-        a.click();
-        setStatus('Motion video exported (.webm)');
-      };
-      recorder.start();
-      setStatus('Recording 5s motion video...');
-      setTimeout(() => { if (recorder && recorder.state === 'recording') recorder.stop(); }, 5000);
-    }
+  function togglePreview() {
+   playing = !playing;
+   if (playing) { startTime = performance.now(); requestAnimationFrame(drawFrame); }
+   setStatus(playing ? 'Playing preview' : 'Paused');
+  }
 
-    function downloadPng() {
-      const a = document.createElement('a');
-      a.download = 'aki-recap-frame.png';
-      a.href = stage.toDataURL('image/png');
-      a.click();
-      setStatus('PNG saved');
-    }
+  function recordVideo() {
+   if (!stage.captureStream || typeof MediaRecorder === 'undefined') {
+    setStatus('ဒီ browser မှာ video export မရသေးပါ — Snapshot PNG သုံးပါ');
+    return;
+   }
+   chunks = [];
+   const stream = stage.captureStream(30);
+   const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+   recorder = new MediaRecorder(stream, { mimeType: mime });
+   recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+   recorder.onstop = () => {
+    const blob = new Blob(chunks, { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'aki-motion.webm';
+    a.click();
+    setStatus('Motion video exported (.webm)');
+   };
+   recorder.start();
+   setStatus('Recording 5s motion video...');
+   setTimeout(() => { if (recorder && recorder.state === 'recording') recorder.stop(); }, 5000);
+  }
 
-    function copyCaption() {
-      const text = `${document.getElementById('title').value} - ${document.getElementById('caption').value} #AkiRecapStudio`;
-      navigator.clipboard?.writeText(text);
-      setStatus('Caption copied');
-    }
+  function downloadPng() {
+   const a = document.createElement('a');
+   a.download = 'aki-motion-frame.png';
+   a.href = stage.toDataURL('image/png');
+   a.click();
+   setStatus('PNG saved');
+  }
 
-    function setStatus(msg) { document.getElementById('status').textContent = msg; }
+  function copyCaption() {
+   const text = `${document.getElementById('title').value} - ${document.getElementById('caption').value} #AkiMotionStudio`;
+   navigator.clipboard?.writeText(text);
+   setStatus('Caption copied');
+  }
 
-    resizeCanvas();
-    loadDraft();
-    requestAnimationFrame(drawFrame);
-  </script>
+  function setStatus(msg) { document.getElementById('status').textContent = msg; }
+
+  resizeCanvas();
+  loadDraft();
+  requestAnimationFrame(drawFrame);
+ </script>
 </body>
 </html>
