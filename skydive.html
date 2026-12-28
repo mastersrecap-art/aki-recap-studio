@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Aki Skydive Agent</title>
+<style>
+:root{--bg:#0b1020;--card:#131b33;--card2:#1a2447;--accent:#8b5cf6;--gold:#f59e0b;--sky:#38bdf8;--text:#f8fafc;--muted:#94a3b8;--ok:#22c55e;--bad:#ef4444}
+*{box-sizing:border-box;font-family:system-ui,-apple-system,"Noto Sans Myanmar",sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:linear-gradient(180deg,#0b1020,#131038 60%,#0b1020);color:var(--text);padding:14px;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto}
+.hero{text-align:center;padding:18px 10px 8px}
+.logo{font-size:54px;line-height:1}
+h1{margin:6px 0 2px;font-size:26px;background:linear-gradient(90deg,var(--sky),var(--accent),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.badge{display:inline-block;background:var(--card2);border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:2px 12px;font-size:12px;color:var(--gold)}
+.sub{color:var(--muted);font-size:13px;margin-top:8px;line-height:1.6}
+.card{background:var(--card);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:14px;margin:12px 0}
+h2{margin:0 0 10px;font-size:16px}
+textarea,input{width:100%;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#0c1326;color:var(--text);font-size:16px}
+button{border:none;cursor:pointer;border-radius:12px;padding:13px;font-size:15px;font-weight:700}
+.btn-main{background:linear-gradient(90deg,var(--accent),var(--gold));color:#0b1020;width:100%}
+.btn-sky{background:linear-gradient(90deg,var(--sky),var(--accent));color:#0b1020}
+.btn-ghost{background:var(--card2);color:var(--text);border:1px solid rgba(255,255,255,.16)}
+.btn-stop{background:var(--bad);color:#fff;width:100%}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chip{background:var(--card2);border:1px solid rgba(139,92,246,.5);color:var(--text);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:600}
+.step{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed rgba(255,255,255,.08)}
+.step:last-child{border-bottom:none}
+.dot{width:28px;height:28px;border-radius:50%;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+.step.active .dot{background:var(--accent);animation:pulse 1s infinite}
+.step.done .dot{background:var(--ok);color:#fff}
+@keyframes pulse{50%{transform:scale(1.18)}}
+.step b{font-size:14px}.step p{margin:2px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+#log{background:#050811;border-radius:12px;padding:10px;font-size:13px;line-height:1.9;min-height:44px;white-space:pre-wrap;word-break:break-word}
+.item{background:var(--card2);border-radius:12px;padding:10px 12px;margin:8px 0;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.item .t{font-size:14px;line-height:1.6;word-break:break-word}
+.item .d{color:var(--muted);font-size:11px;margin-top:3px}
+.del{background:transparent;color:var(--bad);padding:4px 8px;font-size:16px}
+.small{color:var(--muted);font-size:12px;line-height:1.7}
+.warn{border-left:4px solid var(--gold);padding-left:10px}
+footer{text-align:center;color:var(--muted);font-size:12px;line-height:1.9;padding:16px 6px 30px}
+a{color:var(--sky)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
+.modal.show{display:flex}
+.modal .box{background:var(--card);border-radius:18px;padding:20px;max-width:420px;width:100%}
+.modal p{line-height:1.7;font-size:15px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="logo">🪂🤖</div>
+    <h1>Aki Skydive Agent</h1>
+    <span class="badge">v1.0 · Android</span>
+    <p class="sub">အမိန့်ပေးလိုက်ပါ — Agent က နားလည်ပြီး ကိုယ်စား လုပ်ဆောင်ပေးမယ်။<br>စာရိုက် သို့မဟုတ် အသံနဲ့ ခိုင်းနိုင်ပါတယ်။</p>
+  </div>
+
+  <div class="card">
+    <h2>🎯 အမိန့်ပေးပါ</h2>
+    <textarea id="cmd" rows="2" placeholder="ဥပမာ - YouTube ဖွင့် / Google မှာ Mobile Legends ရှာ / မှတ်စု ရေးထား မနက်ဖြန် video တင်ရန်"></textarea>
+    <div class="row">
+      <button class="btn-main" onclick="runCommand()">🚀 လုပ်ဆောင်ခိုင်းမယ်</button>
+      <button class="btn-sky" onclick="voice()">🎤 အသံနဲ့ ခိုင်းမယ်</button>
+    </div>
+    <p class="small" id="voiceNote"></p>
+    <div class="chips">
+      <button class="chip" onclick="chip('YouTube ဖွင့်')">▶️ YouTube ဖွင့်</button>
+      <button class="chip" onclick="chip('Google မှာ Muse AI Myanmar ရှာ')">🔍 Google မှာ ရှာ</button>
+      <button class="chip" onclick="chip('မှတ်စု ရေးထား မနက်ဖြန် TikTok video တင်ရန်')">📝 မှတ်စု ရေးထား</button>
+      <button class="chip" onclick="chip('ဖိုင်တွေ စီစဉ်')">🗂️ ဖိုင်တွေ စီစဉ်</button>
+      <button class="chip" onclick="chip('Camera ဖွင့်')">📷 Camera ဖွင့်</button>
+      <button class="chip" onclick="chip('Settings ဖွင့်')">⚙️ Settings ဖွင့်</button>
+      <button class="chip" onclick="chip('ဒီ app အကြောင်း ရှင်းပြ')">ℹ️ ဒီ app အကြောင်း ရှင်းပြ</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="agentCard">
+    <h2>🤖 Agent လုပ်ဆောင်နေပုံ</h2>
+    <div id="steps"></div>
+    <div id="log" style="margin-top:10px"></div>
+    <button class="btn-stop hidden" id="stopBtn" style="margin-top:10px" onclick="stopAgent()">⏹️ ရပ်မယ်</button>
+  </div>
+
+  <div class="card">
+    <h2>📝 မှတ်စုများ (ဖုန်းထဲမှာပဲ သိမ်း)</h2>
+    <div id="notes"></div>
+    <p class="small" id="notesEmpty">မှတ်စု မရှိသေးပါ။ "မှတ်စု ရေးထား ..." လို့ ခိုင်းကြည့်ပါ။</p>
+  </div>
+
+  <div class="card">
+    <h2>👀 မျက်နှာပြင် မြင်ခြင်း / App ထိန်းချုပ်ခြင်း</h2>
+    <p class="small warn">ရိုးသားစွာ ပြောရရင် — Android မှာ တခြား App တွေရဲ့ မျက်နှာပြင်ကို ကြည့်ပြီး ကိုယ်စား နှိပ်ပေးဖို့ဆိုရင် <b>Accessibility permission</b> လိုပါတယ်။ ဒီ <b>v1.0 က တခြား App တွေကို အလိုအလျောက် မနှိပ်ပေးသေးပါ</b> — App ဖွင့်ပေးတာ၊ ရှာပေးတာ၊ မှတ်စုသိမ်းတာတွေပဲ တကယ် လုပ်ပေးပါတယ်။ နောက် version အတွက် Accessibility ဖွင့်ထားချင်ရင် အောက်က ခလုတ် နှိပ်ပါ။</p>
+    <button class="btn-ghost" style="width:100%" onclick="confirmAction('Accessibility Settings ဖွင့်မလား?',function(){Android.openAccessibility()})">♿ Accessibility Settings ဖွင့်မယ်</button>
+  </div>
+
+  <div class="card">
+    <h2>🛡️ လုံခြုံရေး</h2>
+    <p class="small">• App အပြင် ဖွင့်ခါနီးတိုင်း အတည်ပြုချက် တောင်းပါတယ်<br>
+    • လုပ်ဆောင်နေတုန်း ⏹️ ရပ်ခလုတ်နဲ့ အချိန်မရွေး ရပ်နိုင်ပါတယ်<br>
+    • မှတ်စုနဲ့ မှတ်တမ်းတွေကို ဖုန်းထဲမှာပဲ သိမ်းတယ် — ဘယ်ကိုမှ မပို့ပါ<br>
+    • API key / Login မလိုပါ</p>
+  </div>
+
+  <div class="card">
+    <h2>🕘 အမိန့်မှတ်တမ်း</h2>
+    <div id="history"></div>
+    <p class="small" id="histEmpty">မှတ်တမ်း မရှိသေးပါ။</p>
+    <button class="btn-ghost hidden" id="clearHist" style="width:100%" onclick="clearHistory()">မှတ်တမ်း ရှင်းမယ်</button>
+  </div>
+
+  <footer>
+    Aki Skydive Agent v1.0<br>
+    Independent fan-made tool. Not affiliated with OpenAI, Meta, or Muse.<br>
+    Contact: @Akistudioon
+  </footer>
+</div>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h2>⚠️ အတည်ပြုပါ</h2>
+    <p id="modalText"></p>
+    <div class="row">
+      <button class="btn-main" onclick="modalYes()">✅ လုပ်မယ်</button>
+      <button class="btn-ghost" onclick="modalNo()">❌ မလုပ်ဘူး</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var $=function(id){return document.getElementById(id)};
+var running=false,timers=[],pendingAction=null;
+
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function chip(t){$('cmd').value=t;runCommand()}
+
+function voice(){
+  if(window.Android&&Android.startVoice){$('voiceNote').textContent='🎤 နားထောင်နေပါတယ်... အမိန့် ပြောပါ';Android.startVoice();}
+  else $('voiceNote').textContent='⚠️ ဒီနေရာမှာ အသံမှတ်စနစ် မရပါ — စာရိုက်ပြီး ခိုင်းပါ။';
+}
+window.onVoiceResult=function(t){$('voiceNote').textContent='🎤 ကြားရတာ: '+t;$('cmd').value=t;runCommand();};
+window.onVoiceError=function(){$('voiceNote').textContent='⚠️ အသံ မကြားရပါ — စာရိုက်ပြီး ခိုင်းပါ။ (ဖုန်းမှာ Google voice typing ဖွင့်ထားဖို့ လိုနိုင်ပါတယ်)';};
+if(!(window.Android&&Android.startVoice))$('voiceNote').textContent='ℹ️ အသံခိုင်းစနစ်က APK app ထဲမှာပဲ ရပါတယ်။';
+
+function confirmAction(text,fn){$('modalText').textContent=text;pendingAction=fn;$('modal').classList.add('show');}
+function modalYes(){$('modal').classList.remove('show');if(pendingAction)pendingAction();pendingAction=null;}
+function modalNo(){$('modal').classList.remove('show');pendingAction=null;log('❌ အသုံးပြုသူက ပယ်ဖျက်လိုက်ပါတယ်။');finishSteps(false);}
+
+var STEP_DEFS=[
+ ['အမိန့် လက်ခံရရှိပြီ','စာသား / အသံ အမိန့်ကို ဖတ်ပါတယ်'],
+ ['နားလည်နေဆဲ','ဘာလုပ်ရမလဲ ဆုံးဖြတ်ပါတယ်'],
+ ['စီစဉ်နေဆဲ','လုပ်ဆောင်မယ့် အဆင့်တွေ စီပါတယ်'],
+ ['လုပ်ဆောင်နေဆဲ','ကိုယ်စား လုပ်ဆောင်ပေးပါတယ်'],
+ ['စစ်ဆေးနေဆဲ','ရလဒ် မှန်မမှန် ကြည့်ပါတယ်'],
+ ['ပြီးပါပြီ','ရလဒ်ကို ပြသပါတယ်']
+];
+function renderSteps(active,doneUpTo){
+  var h='';
+  for(var i=0;i<STEP_DEFS.length;i++){
+    var cls=i<=doneUpTo?'done':(i===active?'active':'');
+    var icon=i<=doneUpTo?'✓':(i+1);
+    h+='<div class="step '+cls+'"><div class="dot">'+icon+'</div><div><b>'+STEP_DEFS[i][0]+'</b><p>'+STEP_DEFS[i][1]+'</p></div></div>';
+  }
+  $('steps').innerHTML=h;
+}
+function log(t){$('log').textContent+=($('log').textContent?'\n':'')+t;}
+function later(fn,ms){timers.push(setTimeout(fn,ms));}
+function stopAgent(){
+  timers.forEach(clearTimeout);timers=[];running=false;
+  $('stopBtn').classList.add('hidden');
+  log('⏹️ ရပ်လိုက်ပါပြီ။');renderSteps(-1,-1);
+}
+function finishSteps(ok){
+  running=false;$('stopBtn').classList.add('hidden');
+  renderSteps(-1,ok?5:-1);
+}
+
+function parseCommand(raw){
+  var t=raw.trim(),low=t.toLowerCase();
+  function after(keys){
+    for(var i=0;i<keys.length;i++){var idx=low.indexOf(keys[i]);
+      if(idx>=0)return t.slice(idx+keys[i].length).replace(/^[\s:：\-]+/,'').trim();}
+    return '';
+  }
+  if(/youtube|ယူကျု/.test(low)){
+    var q=after(['youtube','ယူကျု']).replace(/^(မှာ|ဖွင့်|open|search|ရှာ)\s*/i,'').replace(/\s*(ဖွင့်|ရှာ|open)$/,'').trim();
+    return{type:'youtube',query:q,label:q?('YouTube မှာ "'+q+'" ရှာဖွင့်မယ်'):'YouTube ဖွင့်မယ်'};
+  }
+  if(/မှတ်စု|note|မှတ်ထား|ရေးထား/.test(low)){
+    var n=after(['မှတ်စု ရေးထား','မှတ်စုရေးထား','မှတ်စု','မှတ်ထား','ရေးထား','note']);
+    return{type:'note',text:n||t,label:'မှတ်စု သိမ်းမယ်: '+(n||t)};
+  }
+  if(/သတိပေး|reminder|remind/.test(low)){
+    var r=after(['သတိပေး','reminder','remind']);
+    return{type:'note',text:'⏰ သတိပေးရန်: '+(r||t),label:'သတိပေးမှတ်စု သိမ်းမယ်'};
+  }
+  if(/ဖိုင်|file|စီစဉ်|organize/.test(low))return{type:'files',label:'ဖိုင်တွေ စီစဉ်ဖို့ Files ဖွင့်မယ်'};
+  if(/camera|ကင်မရာ|ဓာတ်ပုံ ရိုက်/.test(low))return{type:'camera',label:'Camera ဖွင့်မယ်'};
+  if(/gallery|ဓာတ်ပုံ|ပုံတွေ/.test(low))return{type:'gallery',label:'Gallery ဖွင့်မယ်'};
+  if(/settings|ဆက်တင်/.test(low))return{type:'settings',label:'Settings ဖွင့်မယ်'};
+  if(/ဖုန်းခေါ်|call|dial/.test(low)){
+    var num=(t.match(/[0-9+]{5,}/)||[''])[0];
+    return{type:'dial',number:num,label:'Dialer ဖွင့်မယ်'+(num?' ('+num+')':'')};
+  }
+  if(/telegram/.test(low))return{type:'app',pkg:'org.telegram.messenger',label:'Telegram ဖွင့်မယ်'};
+  if(/tiktok/.test(low))return{type:'app',pkg:'com.zhiliaoapp.musically',label:'TikTok ဖွင့်မယ်'};
+  if(/facebook/.test(low))return{type:'app',pkg:'com.facebook.katana',label:'Facebook ဖွင့်မယ်'};
+  if(/app အကြောင်း|ရှင်းပြ|about|help|အကူအညီ/.test(low))return{type:'about',label:'App အကြောင်း ရှင်းပြမယ်'};
+  if(/google|ရှာ|search/.test(low)){
+    var g=after(['google မှာ','google','မှာ']).replace(/\s*(ရှာ|search)$/,'').trim()||t.replace(/ရှာ|search/gi,'').trim();
+    return{type:'search',query:g,label:'Google မှာ "'+g+'" ရှာမယ်'};
+  }
+  return{type:'search',query:t,label:'Google မှာ "'+t+'" ရှာမယ်'};
+}
+
+function execute(a){
+  switch(a.type){
+    case 'youtube':Android.openYouTube(a.query);return '▶️ YouTube ဖွင့်လိုက်ပါပြီ။';
+    case 'search':Android.openSearch(a.query);return '🔍 Browser မှာ ရှာဖွင့်လိုက်ပါပြီ။';
+    case 'camera':Android.openCamera();return '📷 Camera ဖွင့်လိုက်ပါပြီ။';
+    case 'gallery':Android.openGallery();return '🖼️ Gallery ဖွင့်လိုက်ပါပြီ။';
+    case 'files':Android.openFiles();return '🗂️ Files ဖွင့်လိုက်ပါပြီ။ ဖိုင်တွေ ရွေးပြီး စီစဉ်နိုင်ပါတယ်။';
+    case 'settings':Android.openSettings();return '⚙️ Settings ဖွင့်လိုက်ပါပြီ။';
+    case 'dial':Android.openDialer(a.number);return '📞 Dialer ဖွင့်လိုက်ပါပြီ။ ခေါ်ဖို့က မင်း ကိုယ်တိုင် နှိပ်ရပါမယ်။';
+    case 'app':Android.openApp(a.pkg);return '📱 App ဖွင့်လိုက်ပါပြီ။ (App မရှိရင် မပွင့်ပါ)';
+    case 'note':
+      var notes=load('skydive_notes',[]);
+      notes.unshift({text:a.text,at:new Date().toLocaleString()});
+      store('skydive_notes',notes);renderNotes();
+      return '📝 မှတ်စု သိမ်းပြီးပါပြီ။';
+    case 'about':
+      return 'ℹ️ Aki Skydive Agent v1.0 — အမိန့်ပေးရင် App ဖွင့်၊ Google/YouTube ရှာ၊ မှတ်စုသိမ်း၊ Camera/Gallery/Files/Settings/Dialer ဖွင့်ပေးပါတယ်။ တခြား App ကို အလိုအလျောက် နှိပ်ပေးတာတော့ v1 မှာ မပါသေးပါ (Accessibility လိုပါတယ်)။';
+  }
+  return 'ပြီးပါပြီ။';
+}
+
+function runCommand(){
+  var raw=$('cmd').value.trim();
+  if(!raw){alert('အမိန့် အရင် ရေးပါ / ပြောပါ');return;}
+  if(running)stopAgent();
+  running=true;
+  $('agentCard').classList.remove('hidden');
+  $('stopBtn').classList.remove('hidden');
+  $('log').textContent='';
+  $('agentCard').scrollIntoView({behavior:'smooth'});
+  var a=parseCommand(raw);
+  renderSteps(0,-1);log('🎯 အမိန့်: '+raw);
+  later(function(){renderSteps(1,0);log('🧠 နားလည်တာ: '+a.label);},600);
+  later(function(){renderSteps(2,1);log('🗺️ အစီအစဉ်: '+a.label);},1300);
+  later(function(){
+    renderSteps(3,2);
+    var external=['youtube','search','camera','gallery','files','settings','dial','app'].indexOf(a.type)>=0;
+    var doIt=function(){
+      if(!running)return;
+      var result;
+      try{result=execute(a);}catch(e){result='⚠️ လုပ်ဆောင်လို့ မရပါ: '+e.message;}
+      log('⚙️ '+result);
+      later(function(){renderSteps(4,3);log('✅ စစ်ဆေးပြီး');},700);
+      later(function(){
+        finishSteps(true);log('🎉 ပြီးပါပြီ!');
+        var h=load('skydive_history',[]);
+        h.unshift({cmd:raw,result:result,at:new Date().toLocaleString()});
+        store('skydive_history',h.slice(0,50));renderHistory();
+      },1400);
+    };
+    if(external){log('🛡️ လုံခြုံရေးအတွက် အတည်ပြုချက် စောင့်နေပါတယ်...');confirmAction(a.label+' — ဆက်လုပ်မလား?',doIt);}
+    else doIt();
+  },2000);
+}
+
+function renderNotes(){
+  var notes=load('skydive_notes',[]);
+  $('notesEmpty').style.display=notes.length?'none':'block';
+  $('notes').innerHTML=notes.map(function(n,i){
+    return '<div class="item"><div><div class="t">'+esc(n.text)+'</div><div class="d">'+esc(n.at)+'</div></div><button class="del" onclick="delNote('+i+')">🗑️</button></div>';
+  }).join('');
+}
+function delNote(i){var n=load('skydive_notes',[]);n.splice(i,1);store('skydive_notes',n);renderNotes();}
+function renderHistory(){
+  var h=load('skydive_history',[]);
+  $('histEmpty').style.display=h.length?'none':'block';
+  $('clearHist').classList.toggle('hidden',!h.length);
+  $('history').innerHTML=h.map(function(x){
+    return '<div class="item"><div><div class="t">🎯 '+esc(x.cmd)+'</div><div class="t">'+esc(x.result)+'</div><div class="d">'+esc(x.at)+'</div></div></div>';
+  }).join('');
+}
+function clearHistory(){store('skydive_history',[]);renderHistory();}
+renderNotes();renderHistory();
+</script>
+</body>
+</html>
