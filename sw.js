@@ -1,4 +1,4 @@
-const VERSION = 'aki-motion-v1';
+const VERSION = 'aki-motion-v2';
 const ASSETS = ['./icon-512.png','./manifest.json'];
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
