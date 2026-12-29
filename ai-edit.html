@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>AI Edit App v1.0</title>
+<title>AI Edit App v1.1.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1020">
 <style>
@@ -67,7 +67,7 @@ a.btnlink{display:block;text-align:center;text-decoration:none}
     <img src="icon-512.png" alt="AI Edit App logo">
     <div>
       <h1>AI Edit App</h1>
-      <span class="badge">v1.0</span>
+      <span class="badge">v1.1.0</span>
     </div>
   </div>
   <button class="bigbtn" id="newProjectBtn">+ New Motion Project</button>
@@ -75,7 +75,7 @@ a.btnlink{display:block;text-align:center;text-decoration:none}
   <div id="draftList"></div>
   <p class="muted hidden" id="noDrafts">Draft မရှိသေးပါ။ အပေါ်က ခလုတ်ကို နှိပ်ပြီး Motion Project အသစ် စလုပ်ပါ။</p>
   <footer>
-    <div>Independent app. Meta Muse နဲ့ လုံးဝမဆိုင်ပါ။ Not affiliated with Meta or Muse.</div>
+    <div>Independent app ပါ။</div>
     <div>Contact: <a href="https://t.me/Akistudioon" target="_blank" rel="noopener">@Akistudioon</a></div>
     <div>Channel: <a href="https://t.me/AkiRecapAPK" target="_blank" rel="noopener">t.me/AkiRecapAPK</a></div>
     <div>App အဖြစ် ထည့်ရန်: Chrome menu (⋮) ➔ Add to Home screen ကို နှိပ်ပါ။</div>
@@ -112,6 +112,21 @@ a.btnlink{display:block;text-align:center;text-decoration:none}
     </div>
 
     <div id="tab-media">
+      <label>🎬 Template ရွေးပါ (9:16)</label>
+      <select id="templateSelect">
+        <option value="">— Template မရွေးထား —</option>
+        <option value="vlog">🎥 Vlog</option>
+        <option value="promo">🛍️ Product Promo</option>
+        <option value="quote">💬 Quote / Story</option>
+        <option value="event">🎉 Event</option>
+        <option value="tutorial">📚 Tutorial</option>
+      </select>
+      <label>💬 Subtitle Style / စာတန်းပုံစံ</label>
+      <select id="subtitleSelect">
+        <option value="plain">Plain (ရိုးရိုး)</option>
+        <option value="bold">Bold (အထူ၊ အနက်နောက်ခံ)</option>
+        <option value="karaoke">Karaoke (အဝါရောင် တစ်လုံးချင်း)</option>
+      </select>
       <label>Background Image (မထည့်ရင် Gradient သုံးမည်)</label>
       <input type="file" id="bgInput" accept="image/*">
       <label>Title / ခေါင်းစဉ်</label>
@@ -186,7 +201,7 @@ var canvas = document.getElementById("preview");
 var ctx = canvas.getContext("2d");
 
 function blankScene(){
-  return { title:"", caption:"", bg:"", motion:"zoom", duration:5 };
+  return { title:"", caption:"", bg:"", motion:"zoom", duration:5, subtitle:"plain", colors:null, titleColor:"#f59e0b" };
 }
 var project = { id:null, ratio:"9:16", scenes:[blankScene()] };
 var current = 0;
@@ -384,6 +399,24 @@ function openDraft(id){
   }
 }
 
+
+/* ---------- Templates (v1.1.0) ---------- */
+var TEMPLATES = {
+  vlog:{title:"🎥 ဒီနေ့ Vlog",caption:"ဒီနေ့ ဘာတွေလုပ်ခဲ့လဲ ကြည့်ကြရအောင် ✨",motion:"pan",duration:5,subtitle:"plain",colors:["#0f2a4a","#0b1020","#14532d"],titleColor:"#38bdf8"},
+  promo:{title:"🛍️ အထူးပစ္စည်း",caption:"အခုပဲ မှာယူလိုက်ပါ! အရည်အသွေး အာမခံပါတယ် 🔥",motion:"zoom",duration:5,subtitle:"bold",colors:["#4a0f2a","#160b20","#7c2d12"],titleColor:"#fb7185"},
+  quote:{title:"💬 ဒီနေ့ စကား",caption:"ကြိုးစားရင် အောင်မြင်မယ်၊ မလျှော့လိုက်နဲ့ 💪",motion:"pulse",duration:8,subtitle:"plain",colors:["#1b1145","#0b1020","#3b1454"],titleColor:"#c084fc"},
+  event:{title:"🎉 ပွဲတော်",caption:"လာရောက်ပါဝင်ကြဖို့ ဖိတ်ခေါ်ပါတယ် 🎊",motion:"pulse",duration:5,subtitle:"bold",colors:["#3a2a05","#160f02","#7c2d12"],titleColor:"#fbbf24"},
+  tutorial:{title:"📚 ဘယ်လိုလုပ်မလဲ",caption:"အဆင့် ၁ — အရင်ဆုံး ဒီလိုလုပ်ပါ 👇",motion:"zoom",duration:8,subtitle:"karaoke",colors:["#052e2b","#02120f","#134e4a"],titleColor:"#2dd4bf"}
+};
+function applyTemplate(key){
+  var t=TEMPLATES[key]; if(!t) return;
+  var sc=scene();
+  sc.title=t.title; sc.caption=t.caption; sc.motion=t.motion; sc.duration=t.duration;
+  sc.subtitle=t.subtitle; sc.colors=t.colors.slice(); sc.titleColor=t.titleColor;
+  project.ratio="9:16"; applyRatio(); syncControls(); drawFrame(0);
+  toast("Template သုံးလိုက်ပြီ 🎬 စာသား ပြင်လို့ရပါတယ်");
+}
+
 /* ---------- Editor controls ---------- */
 function scene(){ return project.scenes[current]; }
 function applyRatio(){
@@ -405,6 +438,7 @@ function syncControls(){
   $("captionInput").value = sc.caption || "";
   $("motionSelect").value = sc.motion || "zoom";
   $("durationSelect").value = String(sc.duration || 5);
+  $("subtitleSelect").value = sc.subtitle || "plain";
   $("bgInput").value = "";
   $("sceneIndicator").textContent = "Scene " + (current+1) + "/" + project.scenes.length;
   $("durationBadge").textContent = (sc.duration || 5) + "s";
@@ -478,9 +512,10 @@ function drawScene(sc, elapsedMs){
 
   // Background: gradient base
   var grad = ctx.createLinearGradient(0, 0, W, H);
-  grad.addColorStop(0, "#1b1145");
-  grad.addColorStop(0.55, "#0b1020");
-  grad.addColorStop(1, "#3b1454");
+  var cols = sc.colors || ["#1b1145","#0b1020","#3b1454"];
+  grad.addColorStop(0, cols[0]);
+  grad.addColorStop(0.55, cols[1]);
+  grad.addColorStop(1, cols[2]);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, H);
 
@@ -529,7 +564,7 @@ function drawScene(sc, elapsedMs){
   var titleSize = Math.round(W * (project.ratio === "16:9" ? 0.062 : 0.085));
   ctx.font = "800 " + titleSize + "px system-ui, sans-serif";
   var titleLines = wrapText(sc.title || "AI Edit App", maxW);
-  ctx.fillStyle = "#f59e0b";
+  ctx.fillStyle = sc.titleColor || "#f59e0b";
   ctx.shadowColor = "rgba(0,0,0,0.65)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
   var y = H * 0.10 - bounce;
   titleLines.forEach(function(line){
@@ -544,12 +579,31 @@ function drawScene(sc, elapsedMs){
   var capH = capLines.length * capSize * 1.45;
   var slide = (1 - Math.min(1, p * 3)) * H * 0.03;
   ctx.globalAlpha = Math.min(1, 0.25 + p * 2);
-  ctx.fillStyle = "#ffffff";
+  var subStyle = sc.subtitle || "plain";
   var cy = H * 0.86 - capH + slide;
-  capLines.forEach(function(line){
-    ctx.fillText(line, W/2, cy);
-    cy += capSize * 1.45;
-  });
+  if(subStyle === "bold" && capLines.length){
+    ctx.font = "800 " + capSize + "px system-ui, sans-serif";
+    var bw = 0;
+    capLines.forEach(function(line){ bw = Math.max(bw, ctx.measureText(line).width); });
+    ctx.fillStyle = "rgba(0,0,0,0.78)";
+    var bx = (W - bw) / 2 - pad * 0.5, by = cy - capSize * 0.35;
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(bx, by, bw + pad, capH + capSize * 0.5, 18); else ctx.rect(bx, by, bw + pad, capH + capSize * 0.5);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    capLines.forEach(function(line){ ctx.fillText(line, W/2, cy); cy += capSize * 1.45; });
+  } else if(subStyle === "karaoke" && capLines.length){
+    var words = capLines.join(" ").split(/\s+/).filter(Boolean);
+    var shown = Math.max(1, Math.ceil(words.length * Math.min(1, p * 1.15)));
+    var kLines = wrapText(words.slice(0, shown).join(" "), maxW);
+    ctx.font = "800 " + capSize + "px system-ui, sans-serif";
+    ctx.fillStyle = "#fde047";
+    ctx.shadowColor = "rgba(0,0,0,0.9)"; ctx.shadowBlur = 6;
+    kLines.forEach(function(line){ ctx.fillText(line, W/2, cy); cy += capSize * 1.45; });
+  } else {
+    ctx.fillStyle = "#ffffff";
+    capLines.forEach(function(line){ ctx.fillText(line, W/2, cy); cy += capSize * 1.45; });
+  }
   ctx.globalAlpha = 1;
   ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
 
@@ -595,7 +649,7 @@ function showResult(url, name){
 }
 function exportPng(){
   drawFrame(sceneElapsed);
-  var name = "AIEditApp-v1.0-motion.png";
+  var name = "AIEditApp-v1.1.0-motion.png";
   if(canvas.toBlob){
     canvas.toBlob(function(blob){
       if(!blob){ toast("PNG ထုတ်မရပါ"); return; }
@@ -637,7 +691,7 @@ function exportVideo(){
   $("exportUnsupported").classList.add("hidden");
   var mime = pickMime();
   var isMp4 = mime && mime.indexOf("mp4") !== -1;
-  var name = "AIEditApp-v1.0-motion." + (isMp4 ? "mp4" : "webm");
+  var name = "AIEditApp-v1.1.0-motion." + (isMp4 ? "mp4" : "webm");
   var stream;
   try { stream = canvas.captureStream(30); }
   catch(e){
@@ -660,7 +714,7 @@ function exportVideo(){
   }
   // If the browser fell back to mp4, name the file accordingly.
   if(recorder.mimeType && recorder.mimeType.indexOf("mp4") !== -1){
-    name = "AIEditApp-v1.0-motion.mp4";
+    name = "AIEditApp-v1.1.0-motion.mp4";
   }
 
   exporting = true;
@@ -750,6 +804,8 @@ document.querySelectorAll(".tabBtn").forEach(function(b){
 $("titleInput").addEventListener("input", function(){
   scene().title = this.value; drawFrame(sceneElapsed);
 });
+$("templateSelect").addEventListener("change", function(){ applyTemplate(this.value); });
+$("subtitleSelect").addEventListener("change", function(){ scene().subtitle = this.value; drawFrame(sceneElapsed); });
 $("captionInput").addEventListener("input", function(){
   scene().caption = this.value; drawFrame(sceneElapsed);
 });
