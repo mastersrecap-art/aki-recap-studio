@@ -1,0 +1,74 @@
+<!DOCTYPE html><html lang="my"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aki Edit</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:sans-serif;background:#14101f;color:#fff}
+header{padding:14px;text-align:center;background:linear-gradient(90deg,#7c3aed,#ec4899)}header h1{margin:0;font-size:26px}
+main{padding:12px;max-width:760px;margin:auto}canvas{width:100%;background:#000;border-radius:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}button{flex:1;min-width:100px;padding:14px;border:0;border-radius:12px;background:#2b2145;color:#fff;font-size:16px}
+button.big{background:#ec4899;font-size:19px;padding:18px}
+input,select{width:100%;padding:13px;border-radius:10px;border:1px solid #554;background:#1e1833;color:#fff;font-size:16px;margin:5px 0}
+label{font-size:14px;opacity:.85}.scene{padding:10px;background:#2b2145;border-radius:10px;margin:6px 0;display:flex;gap:8px;align-items:center}
+.scene b{flex:1}.scene button{flex:0;min-width:44px;padding:9px}
+</style></head><body>
+<header><h1>🎬 Aki Edit</h1><div>အခမဲ့ • Video Editor</div></header><main>
+<canvas id="cv" width="540" height="960"></canvas>
+<div class="row"><button onclick="play()">▶️ Play</button><button onclick="stop()">⏹️ Stop</button></div>
+<h3>🎥 Timeline Scenes</h3><div id="scenes"></div>
+<div class="row"><button onclick="addScene()">➕ Scene ထည့်</button><button onclick="document.getElementById('media').click()">🖼️ ပုံ/Video ထည့်</button></div>
+<input type="file" id="media" accept="image/*,video/*" hidden>
+<label>စာသား / Caption</label><input id="txt" value="မင်္ဂလာပါ ✨">
+<label>Caption Style</label><select id="capStyle"><option value="plain">Plain</option><option value="bold">Bold</option><option value="pop">Pop အဝါ</option></select>
+<label>Sticker / Emoji</label><div class="row" id="stickers"></div>
+<label>Filter</label><select id="filter"><option value="none">Normal</option><option value="sepia(.6)">Warm</option><option value="hue-rotate(40deg)">Cool</option><option value="saturate(1.8)">Vivid</option><option value="grayscale(1)">B&amp;W</option></select>
+<label>Ratio</label><select id="ratio" onchange="setRatio()"><option value="9:16">9:16</option><option value="1:1">1:1</option><option value="16:9">16:9</option></select>
+<label>Transition</label><select id="trans"><option value="fade">Fade</option><option value="slide">Slide</option><option value="zoom">Zoom</option></select>
+<label>ကြာချိန် (စက္ကန့် / scene)</label><input type="number" id="dur" value="3" min="1" max="15">
+<label>Speed</label><select id="speed"><option>0.5</option><option selected>1</option><option>1.5</option><option>2</option></select>
+<h3>🎨 Templates</h3><div class="row">
+<button onclick="tpl('Vlog','ဒီနေ့ Vlog 📸','#7c3aed')">Vlog</button><button onclick="tpl('Promo','အထူးလျှော့စျေး 🔥','#ec4899')">Promo</button>
+<button onclick="tpl('Quote','အားမလျှော့နဲ့ 💪','#0ea5e9')">Quote</button><button onclick="tpl('ML','VICTORY 🏆','#f59e0b')">ML Highlight</button></div>
+<div class="row"><button onclick="document.getElementById('music').click()">🎵 Music ထည့်</button><button onclick="document.getElementById('voice').click()">🎙️ Voice ထည့်</button></div>
+<input type="file" id="music" accept="audio/*" hidden><input type="file" id="voice" accept="audio/*" hidden>
+<button class="big" style="width:100%" onclick="exportVideo()">⬇️ Export Video</button>
+<p id="msg"></p><footer style="text-align:center;opacity:.7;padding:16px">Independent app • @Akistudioon</footer></main>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let scenes=[{title:'Scene 1',color:'#7c3aed',img:null,vid:null}],cur=0,playing=false,startT=0,sticker='✨',audioEls=[];
+['✨','🔥','❤️','⭐','🎉','🏆','😂','👍'].forEach(e=>{let b=document.createElement('button');b.textContent=e;b.onclick=()=>sticker=e;document.getElementById('stickers').appendChild(b)});
+function renderList(){let d=document.getElementById('scenes');d.innerHTML='';scenes.forEach((s,i)=>{let el=document.createElement('div');el.className='scene';el.innerHTML='<b>'+(i+1)+'. '+s.title+'</b>';let up=document.createElement('button');up.textContent='⬆️';up.onclick=()=>{if(i>0){let t=scenes[i-1];scenes[i-1]=scenes[i];scenes[i]=t;renderList()}};let del=document.createElement('button');del.textContent='🗑️';del.onclick=()=>{if(scenes.length>1)scenes.splice(i,1);renderList()};el.append(up,del);d.appendChild(el)})}
+function addScene(){scenes.push({title:'Scene '+(scenes.length+1),color:['#ec4899','#0ea5e9','#f59e0b','#22c55e'][scenes.length%4],img:null,vid:null});renderList()}
+document.getElementById('media').onchange=e=>{let f=e.target.files[0];if(!f)return;let url=URL.createObjectURL(f);
+ if(f.type.startsWith('video')){let v=document.createElement('video');v.src=url;v.muted=true;v.loop=true;v.play();scenes[cur].vid=v;scenes[cur].img=null}
+ else{let im=new Image();im.onload=()=>draw(0);im.src=url;scenes[cur].img=im;scenes[cur].vid=null}scenes[cur].title=f.name.slice(0,20);renderList()};
+['music','voice'].forEach(id=>document.getElementById(id).onchange=e=>{let f=e.target.files[0];if(f){audioEls.push(new Audio(URL.createObjectURL(f)));msg(id+' ထည့်ပြီးပြီ ✅')}});
+function tpl(n,t,c){document.getElementById('txt').value=t;scenes[0].color=c;scenes[0].title=n;renderList();draw(0)}
+function setRatio(){let r=document.getElementById('ratio').value;if(r=='9:16'){cv.width=540;cv.height=960}else if(r=='1:1'){cv.width=720;cv.height=720}else{cv.width=960;cv.height=540}draw(0)}
+function msg(t){document.getElementById('msg').textContent=t}
+function draw(t){let dur=+document.getElementById('dur').value*1000/+document.getElementById('speed').value;
+ let idx=Math.floor(t/dur)%scenes.length,local=(t%dur)/dur,s=scenes[idx],tr=document.getElementById('trans').value;
+ ctx.save();ctx.filter=document.getElementById('filter').value;
+ ctx.globalAlpha=tr=='fade'?Math.max(.15,Math.min(1,local*4)):1;
+ let scale=tr=='zoom'?1+local*.25:1.05,off=tr=='slide'?(1-Math.min(1,local*3))*cv.width:0;
+ ctx.fillStyle=s.color;ctx.fillRect(0,0,cv.width,cv.height);
+ let src=s.vid||s.img;if(src){let w=cv.width*scale,h=cv.height*scale;ctx.drawImage(src,(cv.width-w)/2+off,(cv.height-h)/2,w,h)}
+ ctx.restore();ctx.textAlign='center';ctx.font='bold '+Math.round(cv.width*.09)+'px sans-serif';
+ let txt=document.getElementById('txt').value,cs=document.getElementById('capStyle').value,y=cv.height*.82;
+ if(cs=='bold'){ctx.fillStyle='rgba(0,0,0,.75)';ctx.fillRect(20,y-cv.width*.09,cv.width-40,cv.width*.14);ctx.fillStyle='#fff'}
+ else if(cs=='pop'){ctx.fillStyle='#fde047'}else ctx.fillStyle='#fff';
+ ctx.shadowColor='#000';ctx.shadowBlur=8;ctx.fillText(txt,cv.width/2,y,cv.width-40);
+ ctx.font=Math.round(cv.width*.14)+'px sans-serif';ctx.fillText(sticker,cv.width/2,cv.height*.25+Math.sin(t/300)*12);
+ ctx.font='bold 22px sans-serif';ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillText(s.title,cv.width/2,44)}
+function loop(ts){if(!playing)return;draw(ts-startT);requestAnimationFrame(loop)}
+function play(){playing=true;startT=performance.now();audioEls.forEach(a=>{a.currentTime=0;a.play()});requestAnimationFrame(loop)}
+function stop(){playing=false;audioEls.forEach(a=>a.pause());draw(0)}
+async function exportVideo(){msg('Export လုပ်နေတယ်... ⏳');play();let stream=cv.captureStream(30);
+ try{let AC=new(window.AudioContext||window.webkitAudioContext)(),dest=AC.createMediaStreamDestination();
+  audioEls.forEach(a=>{try{AC.createMediaElementSource(a).connect(dest)}catch(e){}});
+  dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t))}catch(e){}
+ let mime=MediaRecorder.isTypeSupported('video/mp4')?'video/mp4':'video/webm';
+ let rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000}),chunks=[];
+ rec.ondataavailable=e=>chunks.push(e.data);
+ rec.onstop=()=>{stop();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(chunks,{type:mime}));
+  a.download='aki-edit.'+(mime.includes('mp4')?'mp4':'webm');a.click();msg('ပြီးပြီ ✅ Downloads ထဲ ကြည့်ပါ')};
+ rec.start();setTimeout(()=>rec.stop(),scenes.length*+document.getElementById('dur').value*1000/+document.getElementById('speed').value)}
+renderList();draw(0);
+</script></body></html>
