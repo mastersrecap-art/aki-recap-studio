@@ -1,0 +1,89 @@
+<!DOCTYPE html><html lang="my"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Motion Video</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,sans-serif}body{margin:0;background:#0f0a2e;color:#fff}
+header{padding:16px;text-align:center;background:linear-gradient(135deg,#7c3aed,#db2777)}
+h1{margin:0;font-size:26px}.sub{opacity:.9;font-size:13px;margin-top:4px}
+main{max-width:760px;margin:auto;padding:14px}.card{background:#1e1745;border-radius:16px;padding:14px;margin:12px 0}
+label{display:block;margin:10px 0 5px;font-weight:700}input,select,textarea{width:100%;padding:12px;border-radius:10px;border:0;font-size:16px}
+button{border:0;border-radius:12px;padding:14px 16px;font-size:16px;font-weight:800;cursor:pointer}
+.tpl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.tpl button{background:#312e81;color:#fff}.tpl button.on{background:#f59e0b;color:#111}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.big{width:100%;background:#22c55e;color:#fff;margin-top:10px}
+.play{background:#f59e0b;width:100%}canvas{width:100%;max-height:62vh;object-fit:contain;background:#000;border-radius:14px}
+small{opacity:.85}footer{text-align:center;padding:18px;opacity:.8;font-size:13px}
+</style></head><body>
+<header><h1>🎬 Motion Video</h1><div class="sub">Template ရွေး → စာ/ပုံ ထည့် → အသံ ထည့် → Video ထုတ်</div></header>
+<main>
+<div class="card"><label>1. Template ရွေးပါ</label><div class="tpl">
+<button data-t="intro" class="on">👋 Intro</button><button data-t="stickman">🕺 Stickman</button><button data-t="ml">⚔️ ML Highlight</button></div>
+<label>ခေါင်းစဉ်</label><input id="title" value="မင်္ဂလာပါ">
+<label>Caption စာသား</label><textarea id="caption" rows="2">ကျွန်တော် Aki ပါ။ Video အသစ်တွေ လုပ်ကြရအောင်။</textarea>
+<div class="row"><div><label>ဓာတ်ပုံ (မထည့်လည်းရ)</label><input type="file" id="photo" accept="image/*"></div>
+<div><label>အသံ Voice (မထည့်လည်းရ)</label><input type="file" id="voice" accept="audio/*"></div></div>
+<label>Music သီချင်း (မထည့်လည်းရ)</label><input type="file" id="music" accept="audio/*"></div>
+<div class="card"><label>2. Editor</label><div class="row">
+<div><label>Filter</label><select id="filter"><option value="none">Normal</option><option value="warm">Warm 🔥</option><option value="cool">Cool ❄️</option><option value="vivid">Vivid 🌈</option><option value="mono">B/W ⚫</option></select></div>
+<div><label>Ratio အချိုး</label><select id="ratio"><option value="9:16">9:16 TikTok</option><option value="1:1">1:1 Square</option><option value="16:9">16:9 YouTube</option></select></div>
+<div><label>ကြာချိန် (စက္ကန့်) Trim</label><input type="number" id="dur" value="6" min="3" max="30"></div>
+<div><label>Speed အမြန်နှုန်း</label><select id="speed"><option>0.5</option><option selected>1</option><option>1.5</option><option>2</option></select></div></div>
+<label><input type="checkbox" id="pop" checked style="width:auto"> Caption Pop (စာလုံး ခုန်ပေါ်)</label>
+<label>🤖 AI Command (စာရေးခိုင်းပါ)</label><input id="cmd" placeholder="ဥပမာ: warm filter, fast, stickman">
+<button class="big" style="background:#7c3aed" onclick="aiCmd()">AI Command လုပ်ပါ ✨</button>
+<small>စကားလုံး: warm/cool/vivid/mono, fast/slow, intro/stickman/ml</small></div>
+<div class="card"><canvas id="cv" width="540" height="960"></canvas>
+<button class="play" onclick="play()">▶️ Play ကြည့်ပါ</button>
+<button class="big" onclick="exportVideo()">⬇️ Video Export ထုတ်ပါ</button>
+<p id="status"><small>Export က MP4 ရရင် MP4၊ မရရင် WebM ထုတ်ပေးမယ်။</small></p></div>
+</main><footer>Motion Video • Independent app • @Akistudioon</footer>
+<script>
+let tpl='intro',img=null,raf=0,audioEls=[],startT=0;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+document.querySelectorAll('.tpl button').forEach(b=>b.onclick=()=>{tpl=b.dataset.t;document.querySelectorAll('.tpl button').forEach(x=>x.classList.toggle('on',x===b));draw(0)});
+document.getElementById('photo').onchange=e=>{let f=e.target.files[0];if(!f)return;let i=new Image();i.onload=()=>{img=i;draw(0)};i.src=URL.createObjectURL(f)};
+['title','caption','filter','pop'].forEach(id=>document.getElementById(id).oninput=()=>draw(0));
+document.getElementById('ratio').onchange=e=>{let r=e.target.value;if(r=='9:16'){cv.width=540;cv.height=960}if(r=='1:1'){cv.width=720;cv.height=720}if(r=='16:9'){cv.width=960;cv.height=540}draw(0)};
+function wrap(text,x,y,maxW,lh){let words=text.split(' '),line='',yy=y;for(let w of words){let t=line?line+' '+w:w;if(ctx.measureText(t).width>maxW&&line){ctx.fillText(line,x,yy);line=w;yy+=lh}else line=t}ctx.fillText(line,x,yy)}
+function stickman(x,y,s,t){ctx.strokeStyle='#fff';ctx.lineWidth=8*s;ctx.lineCap='round';
+ctx.beginPath();ctx.arc(x,y-90*s,42*s,0,7);ctx.stroke();ctx.beginPath();ctx.moveTo(x,y-48*s);ctx.lineTo(x,y+60*s);ctx.stroke();
+let w=Math.sin(t*6)*35*s;ctx.beginPath();ctx.moveTo(x,y-20*s);ctx.lineTo(x-70*s,y+20*s);ctx.moveTo(x,y-20*s);ctx.lineTo(x+70*s,y-60*s+w);ctx.stroke();
+let l=Math.abs(Math.sin(t*6))*25*s;ctx.beginPath();ctx.moveTo(x,y+60*s);ctx.lineTo(x-55*s,y+140*s-l);ctx.moveTo(x,y+60*s);ctx.lineTo(x+55*s,y+140*s-(25*s-l));ctx.stroke();
+ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-15*s,y-98*s,5*s,0,7);ctx.arc(x+15*s,y-98*s,5*s,0,7);ctx.fill();
+ctx.lineWidth=4*s;ctx.beginPath();ctx.arc(x,y-82*s,16*s,0.2,Math.PI-0.2);ctx.stroke()}
+function draw(t){let W=cv.width,H=cv.height,dur=+document.getElementById('dur').value||6,p=Math.min(1,t/dur);
+let cols={intro:['#7c3aed','#db2777'],stickman:['#0ea5e9','#22c55e'],ml:['#111827','#dc2626']}[tpl];
+let g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,cols[0]);g.addColorStop(1,cols[1]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ctx.filter={none:'none',warm:'sepia(.5) saturate(1.4)',cool:'hue-rotate(25deg) saturate(1.2)',vivid:'saturate(1.8) contrast(1.15)',mono:'grayscale(1)'}[document.getElementById('filter').value];
+if(img){let z=1+p*0.18,s=Math.max(W/img.width,H/img.height)*z;ctx.globalAlpha=.55;ctx.drawImage(img,(W-img.width*s)/2,(H-img.height*s)/2,img.width*s,img.height*s);ctx.globalAlpha=1}
+ctx.filter='none';for(let i=0;i<24;i++){ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc((i*97+t*40)%W,(i*151+t*70)%H,4,0,7);ctx.fill()}
+ctx.textAlign='center';
+if(tpl=='stickman')stickman(W/2,H*0.42,Math.min(W,H)/420,t);else{ctx.font='110px sans-serif';ctx.fillText(tpl=='ml'?'⚔️':'👋',W/2,H*0.34+Math.sin(t*3)*12)}
+let pop=document.getElementById('pop').checked,scale=pop?1+Math.max(0,Math.sin(Math.min(1,p*3)*Math.PI))*0.18:1;
+ctx.save();ctx.translate(W/2,H*0.58);ctx.scale(scale,scale);ctx.fillStyle='#fff';ctx.font='bold 54px sans-serif';ctx.shadowColor='#000';ctx.shadowBlur=12;
+wrap(document.getElementById('title').value||'Motion Video',0,0,W-70,62);ctx.restore();
+ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(24,H-174,W-48,150);
+ctx.fillStyle='#fde047';ctx.font='bold 34px sans-serif';wrap(document.getElementById('caption').value||'',W/2,H-122,W-90,42);
+ctx.fillStyle='rgba(255,255,255,.8)';ctx.fillRect(0,H-8,W*p,8)}
+function startAudio(dest){audioEls=[];[['voice',1],['music',0.35]].forEach(([id,vol])=>{let f=document.getElementById(id).files[0];if(!f)return;let a=new Audio(URL.createObjectURL(f));a.volume=vol;a.playbackRate=+document.getElementById('speed').value;
+if(dest){try{let ac=dest.context,src=ac.createMediaElementSource(a),gn=ac.createGain();gn.gain.value=vol;src.connect(gn);gn.connect(dest);gn.connect(ac.destination)}catch(e){}}
+a.play().catch(()=>{});audioEls.push(a)})}
+function play(dest,done){cancelAnimationFrame(raf);audioEls.forEach(a=>a.pause());startAudio(dest);startT=performance.now();
+let sp=+document.getElementById('speed').value,dur=(+document.getElementById('dur').value||6)/sp;
+function frame(now){let t=(now-startT)/1000;draw(t*sp);if(t<dur)raf=requestAnimationFrame(frame);else{draw(dur*sp);if(done)done()}}raf=requestAnimationFrame(frame)}
+function aiCmd(){let c=document.getElementById('cmd').value.toLowerCase();
+if(c.includes('warm'))filter.value='warm';if(c.includes('cool'))filter.value='cool';if(c.includes('vivid'))filter.value='vivid';if(c.includes('mono')||c.includes('black'))filter.value='mono';
+if(c.includes('fast')||c.includes('မြန်'))speed.value='1.5';if(c.includes('slow')||c.includes('နှေး'))speed.value='0.5';
+if(c.includes('stickman'))document.querySelector('[data-t=stickman]').click();
+if(c.includes('ml')||c.includes('highlight'))document.querySelector('[data-t=ml]').click();
+if(c.includes('intro'))document.querySelector('[data-t=intro]').click();
+status.textContent='✅ AI Command လုပ်ပြီးပြီ';draw(0)}
+function exportVideo(){let mime=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
+if(!mime){status.textContent='❌ ဒီ browser မှာ video export မရပါ';return}
+let stream=cv.captureStream(30),dest=null;
+try{let ac=new (window.AudioContext||window.webkitAudioContext)();dest=ac.createMediaStreamDestination();dest.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr))}catch(e){}
+let rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000}),chunks=[];
+rec.ondataavailable=e=>chunks.push(e.data);
+rec.onstop=()=>{let ext=mime.includes('mp4')?'mp4':'webm',a=document.createElement('a');a.href=URL.createObjectURL(new Blob(chunks,{type:mime}));a.download='motion-video.'+ext;a.click();status.textContent='✅ Video ထုတ်ပြီးပြီ: motion-video.'+ext};
+status.textContent='🎬 Video ထုတ်နေတယ်...';rec.start(200);play(dest,()=>setTimeout(()=>rec.stop(),300))}
+draw(0);
+</script></body></html>
